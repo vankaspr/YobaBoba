@@ -44,7 +44,8 @@ class Habits(Base):
     id = Column(Integer, primary_key=True)
     user_id = Column(Integer, ForeignKey("users.id"))
     name = Column(String)
-    description = Column(String, nullable=True)
+    description = Column(String(500), nullable=True)
+    frequency = Column(String(50))
     target_streak = Column(Integer)
     current_streak = Column(Integer)
     longest_streak = Column(Integer)
@@ -62,5 +63,6 @@ class Checkins(Base):
     checkin_id = Column(Integer, primary_key=True)
     habit_id = Column(Integer, ForeignKey("habits.id"))
     date = Column(Date)
+    status = Column(String(20))
 
     habit = relationship("Habits", back_populates="checkins")
