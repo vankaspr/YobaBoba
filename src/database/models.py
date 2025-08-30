@@ -37,6 +37,7 @@ class BanRecord(Base):
 
     user = relationship("User", back_populates="bans")
 
+
 class Habits(Base):
     __tablename__ = "habits"
 
