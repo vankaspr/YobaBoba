@@ -3,6 +3,7 @@ Handler for command --> /start
 Handler for callback --> menu:home
 Handler for callback --> /help
 """
+from pyexpat.errors import messages
 
 from aiogram import Router, F
 from aiogram.filters import CommandStart, Command
@@ -70,26 +71,17 @@ async def handle_help(message: Message):
 
 
 @router.message(Command("habits"))
-async def habits_handler(message: Message):
-    """Habits command == """
-    logger.info("Handler for habits tracker")
-    sms = (
-        f"То же самое меню привычек,"
-        f"только из для команды"
-    )
-    await message.answer(
-        sms,
-        reply_markup=habits_menu(),
-        parse_mode="HTML"
-    )
-
-
 @router.callback_query(F.data == "menu:main_menu")
-async def show_habits_menu(call: CallbackQuery):
+async def show_habits_menu(update: Message | CallbackQuery):
     """Show habits main menu"""
-    await call.answer()
-    logger.info("Показываем меню привычек")
-    await  call.message.answer(
+    if isinstance(update, CallbackQuery):
+        await update.answer()
+        message = update.message
+
+    else:
+        message = update
+
+    await message.answer(
         f"Это ваше меню привычек.\n"
         f"Здесь вы можете редактировать, добавлять и удалять привычки.\n"
         f"А также отслеживать ваш прогресс и получать напоминания!\n"
