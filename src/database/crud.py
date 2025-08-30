@@ -1,10 +1,12 @@
-from typing import Optional
+from typing import Optional, List, TYPE_CHECKING
 from sqlalchemy import select, update, and_, func
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.ext.asyncio import AsyncSession
-from database.models import User, BanRecord
+from database.models import User, BanRecord, Habits, Checkins
 from core.middlewares import logger
-from datetime import datetime, timezone
+from datetime import datetime, timezone, time, date
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def get_or_create_user(session: AsyncSession, telegram_user) -> User:
@@ -24,7 +26,7 @@ async def get_or_create_user(session: AsyncSession, telegram_user) -> User:
     except SQLAlchemyError as e:
         await session.rollback()
         logger.error(f"Ошибка при создании пользователя {telegram_user.id}: {e}")
-        raise  # Или вернуть None, если это допустимо
+        raise
 
 
 async def get_user_by_id(session: AsyncSession, user_id: int) -> Optional[User]:
@@ -48,16 +50,13 @@ async def get_user_by_username(session: AsyncSession, username: str) -> Optional
 
 
 async def bun_user(
-    session: AsyncSession,
-    user_id: int,
-    ban_reason: str = "Причина не указана",
-    banned_by: int | None = None,
+        session: AsyncSession,
+        user_id: int,
+        ban_reason: str = "Причина не указана",
+        banned_by: int | None = None,
 ) -> None:
     """ban user by ID"""
     user = await get_user_by_id(session, user_id)
-
-    # if not user:
-    #    raise ValueError("Пользователь не найден")
 
     user.is_banned = True
 
@@ -66,7 +65,7 @@ async def bun_user(
         ban_reason=ban_reason,
         banned_by=banned_by,
         is_active=True,
-        unban_date=None,  # Явно указываем None для новых банов
+        unban_date=None,
         unbanned_by=None,
         unban_reason=None,
     )
@@ -76,16 +75,13 @@ async def bun_user(
 
 
 async def unban_user(
-    session: AsyncSession,
-    user_id: int,
-    unbanned_by: int | None = None,
-    unban_reason: str = "Причина не указана",
+        session: AsyncSession,
+        user_id: int,
+        unbanned_by: int | None = None,
+        unban_reason: str = "Причина не указана",
 ) -> None:
     """unban user by ID"""
     user = await get_user_by_id(session, user_id)
-
-    # if not user:
-    #    raise ValueError("Пользователь не найден")
 
     user.is_banned = False
 
@@ -94,7 +90,7 @@ async def unban_user(
         .where(
             and_(
                 BanRecord.user_id == user_id,
-                BanRecord.is_active.is_(True),  # Используем is_() для булевых значений
+                BanRecord.is_active.is_(True),
             )
         )
         .values(
@@ -140,3 +136,356 @@ async def get_all_active_user_ids(session: AsyncSession) -> list[int]:
     except SQLAlchemyError as e:
         logger.error(f"Ошибка при получении ID активных пользователей: {e}")
         return []
+
+
+async def create_new_habit(
+        session: AsyncSession,
+        user_id: int,
+        name: str,
+        frequency: str,
+        target_streak: int = 21,
+        description: Optional[str] = None,
+        reminder_time: Optional[time] = None,
+) -> Optional[Habits]:
+    """
+    Create new habit for user
+    """
+    try:
+        user = await get_user_by_id(session, user_id)
+        if not user:
+            logger.error(f"User {user_id} not found")
+            return None
+
+        new_habit = Habits(
+            user_id=user_id,
+            name=name,
+            description=description,
+            frequency=frequency,
+            target_streak=target_streak,
+            current_streak=0,
+            longest_streak=0,
+            creation_date=datetime.now(timezone.utc),
+            reminder_time=reminder_time,
+            is_active=True
+        )
+
+        session.add(new_habit)
+        await session.commit()
+        await session.refresh(new_habit)
+        return new_habit
+
+    except SQLAlchemyError as e:
+        await session.rollback()
+        logger.error(f"Error create new habit: {e}")
+        return None
+
+
+async def get_habit_by_id(
+        session: AsyncSession,
+        habit_id: int,
+) -> Optional[Habits]:
+    """
+    Get habit by ID
+    """
+    try:
+        result = await session.execute(
+            select(Habits).where(Habits.id == habit_id)
+        )
+        return result.scalar_one_or_none()
+
+    except SQLAlchemyError as e:
+        logger.error(f"Error get habit by ID: {e}")
+        return None
+
+
+async def edit_habit(
+        session: AsyncSession,
+        habit_id: int,
+        **kwargs,
+) -> Optional[Habits, None]:
+    """
+    Edit habit
+    """
+    try:
+        habit = await get_habit_by_id(session, habit_id)
+        if not habit:
+            logger.error(f"Habit {habit_id} not found")
+            return None
+
+        allowed_fields = {
+            "name",
+            "description",
+            "frequency",
+            "target_streak",
+            "reminder_time"
+        }
+
+        for key, value in kwargs.items():
+            if key in allowed_fields and hasattr(habit, key):
+                setattr(habit, key, value)
+
+        await session.commit()
+        await session.refresh(habit)
+        return habit
+
+    except SQLAlchemyError as e:
+        await session.rollback()
+        logger.error(f"Error edit habit: {e}")
+        return None
+
+
+async def deactivate_habit(
+        session: AsyncSession,
+        habit_id: int
+) -> bool:
+    """
+    Soft delete habit
+    """
+
+    try:
+        habit = await get_habit_by_id(session, habit_id)
+        if not habit:
+            logger.error(f"Habit {habit_id} not found")
+            return False
+
+        habit.is_active = False
+        await session.commit()
+        return True
+
+    except SQLAlchemyError as e:
+        await session.rollback()
+        logger.error(f"Error deactivate habit {habit_id}: {e}")
+        return False
+
+
+async def delete_all_habits(
+        session: AsyncSession,
+        user_id: int
+) -> int:
+    """
+    Delete ALL habits and return count
+    """
+
+    try:
+        stmt = (
+            update(Habits)
+            .where(Habits.user_id == user_id)
+            .values(is_active=False)
+        )
+
+        result = await session.execute(stmt)
+        await session.commit()
+        return result.rowcount
+
+    except SQLAlchemyError as e:
+        await session.rollback()
+        logger.error(f"Error delete all habits for user {user_id}: {e}")
+        return 0
+
+
+async def get_checkin_by_date(
+        session: AsyncSession,
+        habit_id: int,
+        check_date: Optional[date] = None
+) -> Optional[Checkins]:
+    """
+    Gets a habit marker for a specific date
+    """
+
+    try:
+        result = await session.execute(
+            select(Checkins).where(
+                and_(
+                    Checkins.habit_id == habit_id,
+                    Checkins.date == check_date,
+                )
+            )
+        )
+        return result.scalar_one_or_none()
+
+    except SQLAlchemyError as e:
+        logger.error(
+            f"Error when searching for habit mark {habit_id} on date {check_date}: {e}"
+        )
+        return None
+
+
+async def can_create_checkin(
+        session: AsyncSession,
+        habit_id: int,
+        check_date: Optional[date] = None
+) -> tuple[bool, Optional[str]]:
+    """
+    Checks if a habit mark can be created for the specified date
+    Returns (can_be_created, error_message)
+    """
+    habit = await get_habit_by_id(session, habit_id)
+
+    if not habit:
+        return False, f"Habit {habit_id} not found"
+    if not habit.is_active:
+        return False, f"Habit {habit_id} not active"
+
+    existing_checkin = await get_checkin_by_date(session, habit_id, check_date)
+    if existing_checkin:
+        return False, f"Check for {habit_id} on this date {check_date} already exist"
+
+    return True, None
+
+
+async def create_checkin_record(
+        session: AsyncSession,
+        habit_id: int,
+        status: str,
+        check_date: date,
+) -> Optional[Checkins]:
+    """
+    Creates a mark record in the database
+    """
+    try:
+        new_checkin = Checkins(
+            habit_id=habit_id,
+            date=check_date,
+            status=status,
+        )
+        session.add(new_checkin)
+        await session.commit()
+        await session.refresh(new_checkin)
+        return new_checkin
+
+    except SQLAlchemyError as e:
+        await session.rollback()
+        logger.error(
+            f"Error when creating a mark record for a habit: {e}"
+        )
+        return None
+
+
+async def create_checkin(
+        session: AsyncSession,
+        habit_id: int,
+        status: str = "completed",
+        check_date: Optional[date] = None
+) -> Optional[Checkins]:
+    """
+    Creates a habit fulfillment mark (main function-facade)
+    """
+    if check_date is None:
+        check_date = date.today()
+
+    can_create, error_message = await can_create_checkin(session, habit_id, check_date)
+
+    if not can_create:
+        logger.error(error_message)
+        return None
+
+    return await create_checkin_record(session, habit_id, status, check_date)
+
+
+async def get_user_habits(
+        session: AsyncSession,
+        user_id: int,
+        only_active: bool = True,
+) -> List[Habits]:
+    """
+    Get all user habits
+    """
+
+    try:
+        query = select(Habits).where(Habits.user_id == user_id)
+
+        if only_active:
+            query = query.where(Habits.is_active == True)
+
+        query = query.order_by(Habits.creation_date.desc())
+
+        result = await session.execute(query)
+        return list(result.scalars().all())
+
+    except SQLAlchemyError as e:
+        logger.error(
+            f"Error getting user {user_id} habits: {e}"
+        )
+        return []
+
+
+async def get_habit_checkins(
+        session: AsyncSession,
+        habit_id: int,
+        start_date: Optional[date] = None,
+        end_date: Optional[date] = None,
+        limit: int = 100,
+) -> List[Checkins]:
+    """
+    Get habit checkins for period
+    """
+    try:
+        query = select(Checkins).where(Checkins.habit_id == habit_id)
+
+        if start_date:
+            query = query.where(Checkins.date >= start_date)
+        if end_date:
+            query = query.where(Checkins.date <= end_date)
+
+        query = query.order_by(Checkins.date.desc()).limit(limit)
+
+        result = await session.execute(query)
+        return list(result.scalars().all())
+
+    except SQLAlchemyError as e:
+        logger.error(
+            f"Error getting checkins for habit {habit_id}: {e}"
+        )
+        return []
+
+async def get_today_checkins(
+        session: AsyncSession,
+        user_id: int,
+) -> List[Checkins]:
+    """
+    Get today's user checkins
+    """
+    try:
+        today = date.today()
+
+        query = (
+            select(Checkins)
+            .join(Habits, Checkins.habit_id == Habits.id)
+            .where(
+                and_(
+                    Habits.user_id == user_id,
+                    Checkins.date == today
+                )
+            )
+        )
+
+        result = await session.execute(query)
+        return list(result.scalars().all())
+
+    except SQLAlchemyError as e:
+        logger.error(
+            f"Error getting today's checkins for user {user_id}: {e}"
+        )
+        return []
+
+
+async def reset_streak(
+        session: AsyncSession,
+        habit_id: int
+) -> bool:
+    """
+    Reset habit streak
+    """
+    try:
+        habit = await get_habit_by_id(session, habit_id)
+        if not habit:
+            logger.error(f" Habit {habit_id} not found")
+            return False
+
+        habit.current_streak = 0
+        await session.commit()
+        return True
+    except SQLAlchemyError as e:
+        await session.rollback()
+        logger.error(f"Error resetting streak for habit {habit_id}: {e}")
+        return False
