@@ -10,7 +10,15 @@ from aiogram.types import Message, CallbackQuery
 from aiogram.utils import markdown
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.keyboards.menu_keyboard import habits_menu, my_habits_menu, habit_settings
+from core.keyboards.menu_keyboard import (
+    habits_menu,
+    my_habits_menu,
+    habit_settings,
+    confirm_yes_to_add_new_habit,
+    confirm_yes_to_edit_habit,
+    confirm_yes_to_delete_habit
+)
+
 from database.crud import get_or_create_user
 from core.filters import BannedUserFilter
 from core.keyboards import menu_kb
@@ -28,7 +36,7 @@ async def handle_start(message: Message, session: AsyncSession):
     user = await get_or_create_user(session, message.from_user)
     url = "https://i.pinimg.com/736x/28/38/ad/2838ad4b7cc4b7041132844877f38d3c.jpg"
     text = (f"Привет {markdown.hide_link(url)} <b>{message.from_user.full_name}!</b>\n"
-           f"Я Йоба Бот, пока ничего не умеющий -_-")
+            f"Я Йоба Бот, пока ничего не умеющий -_-")
 
     logger.debug(f"Пользователь {user.username or user.id} добавлен в базу данных.")
     await message.answer(
@@ -56,7 +64,7 @@ async def handle_help(message: Message):
         f"Возможности и опции бота:\n\n"
         f"Команда <b>/support</b> пригодится если вы столкнулись "
         f"с какой-то проблемой при взаимодействии с ботом.\n\n"
-        f"Команда <b>...</b>"
+        f"Команда <b>/habits</b> пригодится для быстрого перехода в меню привычек."
     )
     await message.answer(sms, reply_markup=add_only_back_button(), parse_mode="HTML")
 
@@ -74,6 +82,7 @@ async def habits_handler(message: Message):
         reply_markup=habits_menu(),
         parse_mode="HTML"
     )
+
 
 @router.callback_query(F.data == "menu:main_menu")
 async def show_habits_menu(call: CallbackQuery):
@@ -135,5 +144,41 @@ async def show_habit_settings(call: CallbackQuery):
     await call.message.answer(
         f"Здесь вы можете начать добавлять привычки...",
         reply_markup=habit_settings(),
+        parse_mode="HTML"
+    )
+
+
+@router.callback_query(F.data == "add_habit")
+async def add_new_habit(call: CallbackQuery):
+    await call.answer()
+    logger.info("add new habit")
+
+    await call.message.answer(
+        "Хотите добавить новую привычку?",
+        reply_markup=confirm_yes_to_add_new_habit(),
+        parse_mode="HTML"
+    )
+
+
+@router.callback_query(F.data == "edit_habit")
+async def edit_habit(call: CallbackQuery):
+    await call.answer()
+    logger.info("edit habit")
+
+    await call.message.answer(
+        f"Хотите отредактировать привычки?",
+        reply_markup=confirm_yes_to_edit_habit(),
+        parse_mode="HTML"
+    )
+
+
+@router.callback_query(F.data == "delete_habit")
+async def delete_habit(call: CallbackQuery):
+    await call.answer()
+    logger.info("delete habit")
+
+    await call.message.answer(
+        "Хотите удалить привычки?",
+        reply_markup=confirm_yes_to_delete_habit(),
         parse_mode="HTML"
     )
