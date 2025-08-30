@@ -10,6 +10,7 @@ from aiogram.types import Message, CallbackQuery
 from aiogram.utils import markdown
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from core.keyboards.menu_keyboard import habits_menu, my_habits_menu, habit_settings
 from database.crud import get_or_create_user
 from core.filters import BannedUserFilter
 from core.keyboards import menu_kb
@@ -58,3 +59,81 @@ async def handle_help(message: Message):
         f"Команда <b>...</b>"
     )
     await message.answer(sms, reply_markup=add_only_back_button(), parse_mode="HTML")
+
+
+@router.message(Command("habits"))
+async def habits_handler(message: Message):
+    """Habits command == """
+    logger.info("Handler for habits tracker")
+    sms = (
+        f"То же самое меню привычек,"
+        f"только из для команды"
+    )
+    await message.answer(
+        sms,
+        reply_markup=habits_menu(),
+        parse_mode="HTML"
+    )
+
+@router.callback_query(F.data == "menu:main_menu")
+async def show_habits_menu(call: CallbackQuery):
+    """Show habits main menu"""
+    await call.answer()
+    logger.info("Показываем меню привычек")
+    await  call.message.answer(
+        f"Это ваше меню привычек.\n"
+        f"Здесь вы можете редактировать, добавлять и удалять привычки.\n"
+        f"А также отслеживать ваш прогресс и получать напоминания!\n"
+        f"Приятного пользования o( ❛ᴗ❛ )o",
+        reply_markup=habits_menu(),
+        parse_mode="HTML"
+    )
+
+
+@router.callback_query(F.data == "my_habits")
+async def show_user_habits(call: CallbackQuery):
+    """Show user habits by user id"""
+    await call.answer()
+    logger.info("Показываем юзеру его коллекцию привычек")
+    await call.message.answer(
+        f"Ваши привычки:\n"
+        f"Сводка на текущий день...",
+        reply_markup=my_habits_menu(),
+        parse_mode="HTML"
+    )
+
+
+@router.callback_query(F.data == "habit_streak")
+async def show_user_habit_stats(call: CallbackQuery):
+    """Show user habits statistic|progress bar"""
+    await call.answer()
+    logger.info("Показываем юзеру его статистику/прогресс")
+    await call.message.answer(
+        "Здесь лежит статистика/прогресс пользователя",
+        reply_markup=add_only_back_button(callback_data="menu:main_menu"),
+        parse_mode="HTML"
+    )
+
+
+@router.callback_query(F.data == "notifications")
+async def show_settings_for_notifications(call: CallbackQuery):
+    """Show user settings for notifications"""
+    await call.answer()
+    logger.info("Возможность поставить уведомление")
+    await call.message.answer(
+        "Здесь лежит всё касаемо настройки уведомлений",
+        reply_markup=add_only_back_button(callback_data="menu:main_menu"),
+        parse_mode="HTML"
+    )
+
+
+@router.callback_query(F.data == "habit_settings")
+async def show_habit_settings(call: CallbackQuery):
+    """Show habits settings"""
+    await call.answer()
+    logger.info("Показываем редактор привычек")
+    await call.message.answer(
+        f"Здесь вы можете начать добавлять привычки...",
+        reply_markup=habit_settings(),
+        parse_mode="HTML"
+    )
