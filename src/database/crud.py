@@ -1,12 +1,12 @@
-from typing import Optional, List, TYPE_CHECKING
+from typing import Optional, List
 from sqlalchemy import select, update, and_, func
 from sqlalchemy.exc import SQLAlchemyError
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from database.models import User, BanRecord, Habits, Checkins
 from core.middlewares import logger
 from datetime import datetime, timezone, time, date
-
-if TYPE_CHECKING:
-    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def get_or_create_user(session: AsyncSession, telegram_user) -> User:
@@ -202,7 +202,7 @@ async def edit_habit(
         session: AsyncSession,
         habit_id: int,
         **kwargs,
-) -> Optional[Habits, None]:
+) -> Optional[Habits]:
     """
     Edit habit
     """
