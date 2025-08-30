@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import Column, Integer, String, Boolean, ForeignKey, DateTime
+from sqlalchemy import Column, Integer, String, Boolean, ForeignKey, DateTime, Time, Date
 from sqlalchemy.orm import relationship
 
 from database import Base
@@ -16,6 +16,7 @@ class User(Base):
     )
 
     bans = relationship("BanRecord", back_populates="user")
+    habits = relationship("Habits", back_populates="user")
 
 
 class BanRecord(Base):
@@ -35,3 +36,30 @@ class BanRecord(Base):
     unban_reason = Column(String(200), nullable=True)
 
     user = relationship("User", back_populates="bans")
+
+class Habits(Base):
+    __tablename__ = "habits"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"))
+    name = Column(String)
+    description = Column(String, nullable=True)
+    target_streak = Column(Integer)
+    current_streak = Column(Integer)
+    longest_streak = Column(Integer)
+    creation_date = Column(DateTime(timezone=True))
+    reminder_time = Column(Time, nullable=True)
+    is_active = Column(Boolean)
+
+    user = relationship("User", back_populates="habits")
+    checkins = relationship("Checkins", back_populates="habit")
+
+
+class Checkins(Base):
+    __tablename__ = "checkins"
+
+    checkin_id = Column(Integer, primary_key=True)
+    habit_id = Column(Integer, ForeignKey("habits.id"))
+    date = Column(Date)
+
+    habit = relationship("Habits", back_populates="checkins")
