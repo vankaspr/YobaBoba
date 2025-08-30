@@ -3,7 +3,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from config import admin
 from core.middlewares import logger
 from core.filters import AdminFilter
-from core.services import add_back_to_home_button
+from core.services import add_back_to_home_button, add_only_back_button
 
 admin_filter = AdminFilter(admin_ids=[admin])
 
@@ -59,3 +59,31 @@ def habit_settings() -> InlineKeyboardMarkup:
         ]
     )
     return add_back_to_home_button(menu)
+
+
+def confirm_yes_to_add_new_habit() -> InlineKeyboardMarkup:
+    menu = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="🟢 Создать привычку", callback_data="yes_to_add")],
+        ]
+    )
+    return add_back_to_home_button(menu, text="← Вернуться к редактору", callback_data="habit_settings")
+
+
+def confirm_yes_to_edit_habit() -> InlineKeyboardMarkup:
+    menu = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="🟢 Выбрать привычку", callback_data="yes_to_edit")],
+        ]
+    )
+    return add_back_to_home_button(menu, text="← Вернуться к редактору", callback_data="habit_settings")
+
+def confirm_yes_to_delete_habit() -> InlineKeyboardMarkup:
+    menu = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="🟢 Выбрать привычку", callback_data="yes_to_delete")],
+            [InlineKeyboardButton(text="🔴 Удалить все привычки", callback_data="delete_all")]
+        ]
+    )
+    return add_back_to_home_button(menu, text="← Вернуться к редактору", callback_data="habit_settings")
+
