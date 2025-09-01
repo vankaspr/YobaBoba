@@ -65,7 +65,10 @@ async def handle_help(message: Message):
         f"Возможности и опции бота:\n\n"
         f"Команда <b>/support</b> пригодится если вы столкнулись "
         f"с какой-то проблемой при взаимодействии с ботом.\n\n"
-        f"Команда <b>/habits</b> пригодится для быстрого перехода в меню привычек."
+        f"Команда <b>/habits</b> пригодится для быстрого перехода в меню привычек.\n\n"
+        f"Команда <b>/add_habit</b> пригодится, когда вы надумаете добавить первую или новую привычку.\n\n"
+        f"Команда <b>/my_habits</b> пригодится, если вам нужно посмотреть список ваших активных привычек"
+        f"и здесь же вы сможете проставить маркеры на выполнения каждой из них.\n\n"
     )
     await message.answer(sms, reply_markup=add_only_back_button(), parse_mode="HTML")
 
@@ -91,14 +94,13 @@ async def show_habits_menu(update: Message | CallbackQuery):
     )
 
 
-@router.callback_query(F.data == "my_habits")
+@router.callback_query(F.data == "menu:habits")
 async def show_user_habits(call: CallbackQuery):
     """Show user habits by user id"""
     await call.answer()
     logger.info("Показываем юзеру его коллекцию привычек")
     await call.message.answer(
-        f"Ваши привычки:\n"
-        f"Сводка на текущий день...",
+        "Ваши привычки:\n",
         reply_markup=my_habits_menu(),
         parse_mode="HTML"
     )
