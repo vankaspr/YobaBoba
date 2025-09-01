@@ -1,6 +1,7 @@
 import re
 from datetime import time
 
+from core.keyboards.menu_keyboard import habits_keyboard, habit_action_keyboard
 from core.middlewares import logger
 
 from aiogram import Router, F
@@ -11,7 +12,14 @@ from aiogram.types import CallbackQuery, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.filters import BannedUserFilter
-from database.crud import create_new_habit
+from core.services import add_only_back_button
+from core.services.habit_services import process_checkin
+
+from core.utilities.habit_utils import get_habit_with_validation, generate_habit_text
+from database.crud import (
+    create_new_habit,
+    get_user_habits,
+    get_habit_by_id, create_checkin)
 
 habit_router = Router()
 habit_router.message.filter(BannedUserFilter())
@@ -227,7 +235,8 @@ async def process_confirmation(
                 f"📝 {habit.name}\n"
                 f"🔄 Выполнять: {habit.frequency}\n"
                 f"🎯 Цель: {habit.target_streak} дней подряд\n\n"
-                "Теперь можно отмечать выполнение каждый день! 💪"
+                "Теперь можно отмечать выполнение каждый день! 💪",
+                reply_markup=add_only_back_button(callback_data="menu:habits")
             )
 
         else:
@@ -251,39 +260,108 @@ async def process_confirmation(
         )
 
 
-@habit_router.message(Command("cancel"))
-@habit_router.message(F.text.lower() == "отмена")
-async def cancel_creation(
-        message: Message,
-        state: FSMContext,
+# ------------------- SHOW ALL MY ACTIVE HABIT ----------------------------------
+@habit_router.message(Command("my_habits"))
+@habit_router.callback_query(F.data == "all_my_habits")
+async def show_all_active_habit(
+        update: Message | CallbackQuery,
+        session: AsyncSession,
 ):
     """
-    Cancel the creation process at any time
+    Show all active habits
     """
+    user_id = update.from_user.id
 
-    current_state = await state.get_state()
+    if isinstance(update, CallbackQuery):
+        await update.answer()
+        message = update.message
+    else:
+        message = update
 
-    if current_state is None:
-        await message.answer("Нечего отменять 🤷")
+    habits = await get_user_habits(session=session, user_id=user_id)
+    if not habits:
+        await message.answer("Активных привычек нет.\n"
+                             "Чтобы создать их выполните /add_habit")
         return
 
-    await state.clear()
     await message.answer(
-        "❌ Создание привычки отменено.\n"
-        "Если хотите начать заново, используйте /add_habit"
+        "Ваши активные привычки:",
+        reply_markup=habits_keyboard(habits)
     )
 
 
+@habit_router.callback_query(F.data.startswith("habit:"))
+async def show_habit_info(
+        call: CallbackQuery,
+        session: AsyncSession,
+):
+    """
+    Show habit info by habit ID
+    """
+    habit_id = int(call.data.split(":")[1])
+    habit = await get_habit_with_validation(session=session, habit_id=habit_id)
+
+    if not habit:
+        await call.message.answer(
+            "Привычка не найдена",
+            reply_markup=add_only_back_button(callback_data="menu:habits")
+        )
+        return
+
+    text = generate_habit_text(habit)
+
+    await call.message.answer(
+        text,
+        reply_markup=habit_action_keyboard(habit_id)
+    )
+
+
+@habit_router.callback_query(F.data.startswith("checkin:"))
+async def handle_checkin(
+        call: CallbackQuery,
+        session: AsyncSession,
+):
+    """
+    Check habit by habit ID
+    """
+    _, action, habit_id = call.data.split(":")
+    habit_id = int(habit_id)
+
+    habit, status = await process_checkin(session=session, habit_id=habit_id, action=action)
+
+    if not habit:
+        logger.debug("Ошибка отметки")
+        await call.message.answer(
+            "Произошла ошибка отметки",
+            reply_markup=add_only_back_button(callback_data="menu:habits")
+        )
+        return
+
+    text = generate_habit_text(habit, full=False)
+    status_message = "✅ Записано!" if status == "completed" else "⏭ Пропуск сохранён"
+
+    await call.message.edit_text(
+        text,
+        reply_markup=habit_action_keyboard(habit_id=habit.id)
+    )
+    await call.answer(
+        status_message,
+        reply_markup=add_only_back_button(callback_data="menu:habits")
+    )
+
+# -----------------------------EDITING HABIT--------------------------------------
 @habit_router.callback_query(F.data == "yes_to_edit")
 async def confirm_yes_to_edit(call: CallbackQuery):
     pass
 
 
+# ---------------------------- SOFT DELETE ----------------------------------------
 @habit_router.callback_query(F.data == "yes_to_delete")
 async def confirm_yes_to_delete(call: CallbackQuery):
     pass
 
 
+# -------------------------------- DELETE ALL HABITS--------------------------------
 @habit_router.callback_query(F.data == "delete_all")
 async def confirm_yes_to_delete_all(call: CallbackQuery):
     pass
