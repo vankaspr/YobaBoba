@@ -1,8 +1,17 @@
+import re
+from datetime import time
+
+from core.middlewares import logger
+
 from aiogram import Router, F
+from aiogram.filters import Command
+from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import StatesGroup, State
-from aiogram.types import CallbackQuery
+from aiogram.types import CallbackQuery, Message
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.filters import BannedUserFilter
+from database.crud import create_new_habit
 
 habit_router = Router()
 habit_router.message.filter(BannedUserFilter())
@@ -18,9 +27,251 @@ class HabitStates(StatesGroup):
     waiting_for_confirmation = State()
 
 
+# -----------------------ADD NEW HABIT PROCESS---------------------------------------
+@habit_router.message(Command("add_habit"))
 @habit_router.callback_query(F.data == "yes_to_add")
-async def confirm_yes_to_add(call: CallbackQuery):
-    pass
+async def request_to_add_new_habit(
+        update: Message | CallbackQuery,
+        state: FSMContext,
+):
+    """
+    Request to add new habit
+    """
+    await state.clear()
+    await state.set_state(HabitStates.waiting_for_name)
+
+    if isinstance(update, CallbackQuery):
+        await update.answer()
+        message = update.message
+
+    else:
+        message = update
+
+    await message.answer(
+        "Отлично! Давайте создадим новую привычку.\n\n"
+        "📝 Введите название привычки:"
+    )
+
+
+@habit_router.message(HabitStates.waiting_for_name)
+async def process_habit_name(
+        message: Message,
+        state: FSMContext
+):
+    """
+    Handling the name of the habit
+    """
+    if len(message.text) > 100:
+        await message.answer(
+            "Название слишком длинное (макс. 100 символов).\n"
+            "Попробуйте ещё раз:"
+        )
+        return
+    await state.update_data(name=message.text)
+    await state.set_state(HabitStates.waiting_for_description)
+    await message.answer(
+        "📋 Теперь введите описание привычки (необязательно):\n"
+        "Можно пропустить, отправив 'пропустить'"
+    )
+
+
+@habit_router.message(HabitStates.waiting_for_description)
+async def process_habit_description(
+        message: Message,
+        state: FSMContext
+):
+    """
+    Processing of the habit description
+    """
+    description = message.text if message.text.lower() != "пропустить" else None
+
+    if description and len(description) > 500:
+        await message.answer(
+            "Описание слишком длинное(макс. 500 символов.\n"
+            "Попробуйте ещё раз:"
+        )
+        return
+
+    await state.update_data(description=description)
+    await state.set_state(HabitStates.waiting_for_frequency)
+
+    await message.answer(
+        "🔄 Выберите частоту выполнения привычки:\n\n"
+        "• daily - каждый день\n"
+        "• weekly - раз в неделю\n"
+        "• monthly - раз в месяц\n\n"
+        "Введите одно из значений:"
+    )
+
+
+@habit_router.message(HabitStates.waiting_for_frequency)
+async def process_habit_frequency(
+        message: Message,
+        state: FSMContext,
+):
+    """
+    Processing the frequency of execution
+    """
+    frequency = message.text.lower().strip()
+    valid_frequency = ["daily", "weekly", "monthly"]
+
+    if frequency not in valid_frequency:
+        await message.answer(
+            "Пожалуйста, введите одно из допустимых значений:\n"
+            "daily, weekly или monthly"
+        )
+        return
+
+    await state.update_data(frequency=frequency)
+    await state.set_state(HabitStates.waiting_for_target_streak)
+    await message.answer(
+        "🎯 Введите целевой стрик (количество дней подряд):\n"
+        "Рекомендуется 21-30 дней для формирования привычки"
+    )
+
+
+@habit_router.message(HabitStates.waiting_for_target_streak)
+async def process_target_streak(
+        message: Message,
+        state: FSMContext,
+):
+    """
+    Processing of the target streak
+    """
+    try:
+        target_streak = int(message.text)
+        if target_streak <= 0:
+            raise ValueError
+    except ValueError:
+        await message.answer("Пожалуйста, введите положительное число:")
+        return
+
+    await state.update_data(target_streak=target_streak)
+    await state.set_state(HabitStates.waiting_for_reminder_time)
+
+    await message.answer(
+        "⏰ Хотите установить время напоминания?\n\n"
+        "Введите время в формате ЧЧ:ММ (например, 09:00)\n"
+        "Или отправьте 'пропустить' чтобы не устанавливать напоминание"
+    )
+
+
+@habit_router.message(HabitStates.waiting_for_reminder_time)
+async def process_habit_reminder_time(
+        message: Message,
+        state: FSMContext,
+):
+    """
+    Reminder time processing
+    """
+    if message.text.lower() == "пропустить":
+        reminder_time = None
+    else:
+        time_pattern = r'^([0-1]?[0-9]|2[0-3]):([0-5][0-9])$'
+        if not re.match(time_pattern, message.text):
+            await message.answer(
+                "Неверный формат времени. Введите в формате ЧЧ:ММ (например, 09:00):"
+            )
+            return
+
+        hours, minutes = map(int, message.text.split(':'))
+        reminder_time = time(hours, minutes)
+
+    await state.update_data(reminder_time=reminder_time)
+
+    data = await state.get_data()
+
+    confirmation_text = (
+        "📋 Проверьте данные привычки:\n\n"
+        f"📝 Название: {data['name']}\n"
+        f"📋 Описание: {data.get('description', 'не указано')}\n"
+        f"🔄 Частота: {data['frequency']}\n"
+        f"🎯 Целевой стрик: {data['target_streak']} дней\n"
+        f"⏰ Напоминание: {data['reminder_time'] or 'не установлено'}\n\n"
+        "Всё верно? Отправьте 'да' для подтверждения или 'нет' для отмены:"
+    )
+
+    await state.set_state(HabitStates.waiting_for_confirmation)
+    await message.answer(confirmation_text)
+
+
+@habit_router.message(HabitStates.waiting_for_confirmation)
+async def process_confirmation(
+        message: Message,
+        state: FSMContext,
+        session: AsyncSession,
+):
+    """
+    Processing the confirmation of habit creation
+    """
+
+    response = message.text.lower()
+
+    if response == "да":
+        data = await state.get_data()
+
+        habit = await create_new_habit(
+            session=session,
+            user_id=message.from_user.id,
+            name=data["name"],
+            description=data.get("description"),
+            frequency=data["frequency"],
+            target_streak=data["target_streak"],
+            reminder_time=data.get("reminder_time")
+        )
+
+        if habit:
+            logger.info("Привычка успешно создана")
+            await message.answer(
+                "✅ Привычка успешно создана!\n\n"
+                f"📝 {habit.name}\n"
+                f"🔄 Выполнять: {habit.frequency}\n"
+                f"🎯 Цель: {habit.target_streak} дней подряд\n\n"
+                "Теперь можно отмечать выполнение каждый день! 💪"
+            )
+
+        else:
+            logger.error("Ошибка при создании привычки")
+            await message.answer(
+                "❌ Ошибка при создании привычки. Попробуйте позже."
+            )
+            await state.clear()
+
+    elif response == "нет":
+        logger.info("Создание привычки отменено")
+        await message.answer(
+            "❌ Создание привычки отменено.\n"
+            "Если хотите начать заново, используйте /add_habit"
+        )
+        await state.clear()
+
+    else:
+        await message.answer(
+            "Пожалуйста, ответьте 'да' для подтверждения или 'нет' для отмены:"
+        )
+
+
+@habit_router.message(Command("cancel"))
+@habit_router.message(F.text.lower() == "отмена")
+async def cancel_creation(
+        message: Message,
+        state: FSMContext,
+):
+    """
+    Cancel the creation process at any time
+    """
+
+    current_state = await state.get_state()
+
+    if current_state is None:
+        await message.answer("Нечего отменять 🤷")
+        return
+
+    await state.clear()
+    await message.answer(
+        "❌ Создание привычки отменено.\n"
+        "Если хотите начать заново, используйте /add_habit"
+    )
 
 
 @habit_router.callback_query(F.data == "yes_to_edit")
