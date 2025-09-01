@@ -10,6 +10,7 @@ async def set_commands():
         BotCommand(command="help", description="commands list"),
         BotCommand(command="habits", description="habits menu"),
         BotCommand(command="add_habit", description="create new habit"),
+        BotCommand(command="my_habits", description="show all my habits")
     ]
     logger.info("Устанавливаем команды для бота...")
     await bot.set_my_commands(cmd, BotCommandScopeDefault())
