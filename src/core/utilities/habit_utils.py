@@ -38,6 +38,6 @@ async def get_habit_with_validation(
     """Get habit by ID with validation"""
     habit = await get_habit_by_id(session=session, habit_id=habit_id)
     if not habit:
-        logger.debug("Нет данных об этой привычке или привычка не найдена")
+        logger.warning("Нет данных об этой привычке или привычка не найдена")
         return None
     return habit
