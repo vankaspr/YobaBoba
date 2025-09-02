@@ -54,6 +54,7 @@ def my_habits_menu() -> InlineKeyboardMarkup:
     )
     return add_back_to_home_button(menu)
 
+
 def delete_zone_keyboard() -> InlineKeyboardMarkup:
     menu = InlineKeyboardMarkup(
         inline_keyboard=[
@@ -83,6 +84,24 @@ def habits_keyboard(habits: List[Habits]) -> InlineKeyboardMarkup:
             )]
         )
 
+    keyboard.append(
+        [
+            InlineKeyboardButton(
+            text="📦 Архивные привычки",
+            callback_data="archived_habits"
+            )
+        ]
+    )
+
+    keyboard.append(
+        [
+            InlineKeyboardButton(
+                text="← Назад",
+                callback_data="menu:habits"
+            )
+        ]
+    )
+
     return InlineKeyboardMarkup(inline_keyboard=keyboard)
 
 
@@ -94,8 +113,11 @@ def habit_action_keyboard(habit_id: int) -> InlineKeyboardMarkup:
                 InlineKeyboardButton(text="⏭ Пропустить", callback_data=f"checkin:skipped:{habit_id}")
             ],
             [
-                InlineKeyboardButton(text="Редактировать", callback_data=f"edit:{habit_id}"),
-                InlineKeyboardButton(text="Удалить", callback_data=f"soft_delete:{habit_id}")
+                InlineKeyboardButton(text="✏️ Редактировать", callback_data=f"edit:{habit_id}"),
+                InlineKeyboardButton(text="🚫 Деактивировать", callback_data=f"soft_delete:{habit_id}")
+            ],
+            [
+                InlineKeyboardButton(text="❌ Удалить навсегда", callback_data=f"hard_delete:{habit_id}")
             ]
         ]
     )
