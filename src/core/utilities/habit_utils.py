@@ -1,6 +1,9 @@
+from typing import Tuple
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.middlewares import logger
+from core.services.habit_services import HabitFieldValidator
 from database.crud import get_habit_by_id
 from database.models import Habits
 
@@ -31,6 +34,7 @@ def generate_habit_text(habit: Habits, full: bool = True) -> str:
         return f"{habit.description or ''}\n\n{base_text}"
     return base_text
 
+
 async def get_habit_with_validation(
         session: AsyncSession,
         habit_id: int
@@ -41,3 +45,16 @@ async def get_habit_with_validation(
         logger.warning("Нет данных об этой привычке или привычка не найдена")
         return None
     return habit
+
+
+def validate_field(
+        field: str,
+        value: str
+) -> Tuple[bool, str, str]:
+    """
+    Universal function for validating the habit field
+    """
+    instruction = HabitFieldValidator.get_instruction(field)
+    is_valid, error_message = HabitFieldValidator.validate(field, value)
+
+    return is_valid, instruction, error_message
