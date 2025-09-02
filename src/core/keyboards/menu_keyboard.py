@@ -5,7 +5,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from config import admin
 from core.middlewares import logger
 from core.filters import AdminFilter
-from core.services import add_back_to_home_button, add_only_back_button
+from core.services import add_back_to_home_button
 from database.models import Habits
 
 admin_filter = AdminFilter(admin_ids=[admin])
@@ -35,9 +35,9 @@ def menu_kb(user_id) -> InlineKeyboardMarkup:
 def habits_menu() -> InlineKeyboardMarkup:
     menu = InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="Привычки", callback_data="menu:habits")],
-            [InlineKeyboardButton(text="Прогресс", callback_data="habit_streak")],
-            [InlineKeyboardButton(text="Напоминания", callback_data="notifications")],
+            [InlineKeyboardButton(text="📬 Привычки", callback_data="menu:habits")],
+            [InlineKeyboardButton(text="📈 Прогресс", callback_data="habit_streak")],
+            [InlineKeyboardButton(text="⏰ Напоминания", callback_data="notifications")],
         ]
     )
 
@@ -48,49 +48,28 @@ def my_habits_menu() -> InlineKeyboardMarkup:
     menu = InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="Мои привычки", callback_data="all_my_habits")],
-            [InlineKeyboardButton(text="Редактор привычек", callback_data="habit_settings")],
+            [InlineKeyboardButton(text="📍Добавить привычку", callback_data="add_habit")],
+            [InlineKeyboardButton(text="⚠️ Опасная зона", callback_data="delete_zone")],
         ]
     )
     return add_back_to_home_button(menu)
 
-
-def habit_settings() -> InlineKeyboardMarkup:
+def delete_zone_keyboard() -> InlineKeyboardMarkup:
     menu = InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="Добавить привычку", callback_data="add_habit")],
-            [InlineKeyboardButton(text="Редактировать привычку", callback_data="edit_habit")],
-            [InlineKeyboardButton(text="Удалить привычку", callback_data="delete_habit")],
+            [InlineKeyboardButton(text="Удалить все мои привычки", callback_data="delete_all")],
         ]
     )
-    return add_back_to_home_button(menu)
+    return add_back_to_home_button(menu, callback_data="menu:habits")
 
 
 def confirm_yes_to_add_new_habit() -> InlineKeyboardMarkup:
     menu = InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="🟢 Создать привычку", callback_data="yes_to_add")],
+            [InlineKeyboardButton(text="🖌️ Создать привычку", callback_data="yes_to_add")],
         ]
     )
-    return add_back_to_home_button(menu, text="← Вернуться к редактору", callback_data="habit_settings")
-
-
-def confirm_yes_to_edit_habit() -> InlineKeyboardMarkup:
-    menu = InlineKeyboardMarkup(
-        inline_keyboard=[
-            [InlineKeyboardButton(text="🟢 Выбрать привычку", callback_data="yes_to_edit")],
-        ]
-    )
-    return add_back_to_home_button(menu, text="← Вернуться к редактору", callback_data="habit_settings")
-
-
-def confirm_yes_to_delete_habit() -> InlineKeyboardMarkup:
-    menu = InlineKeyboardMarkup(
-        inline_keyboard=[
-            [InlineKeyboardButton(text="🟢 Выбрать привычку", callback_data="yes_to_delete")],
-            [InlineKeyboardButton(text="🔴 Удалить все привычки", callback_data="delete_all")]
-        ]
-    )
-    return add_back_to_home_button(menu, text="← Вернуться к редактору", callback_data="habit_settings")
+    return add_back_to_home_button(menu, text="← Вернуться к редактору", callback_data="menu:habits")
 
 
 def habits_keyboard(habits: List[Habits]) -> InlineKeyboardMarkup:
@@ -110,8 +89,14 @@ def habits_keyboard(habits: List[Habits]) -> InlineKeyboardMarkup:
 def habit_action_keyboard(habit_id: int) -> InlineKeyboardMarkup:
     menu = InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="✅ Выполнено", callback_data=f"checkin:done:{habit_id}")],
-            [InlineKeyboardButton(text="⏭ Пропустить", callback_data=f"checkin:skip:{habit_id}")]
+            [
+                InlineKeyboardButton(text="✅ Выполнено", callback_data=f"checkin:done:{habit_id}"),
+                InlineKeyboardButton(text="⏭ Пропустить", callback_data=f"checkin:skipped:{habit_id}")
+            ],
+            [
+                InlineKeyboardButton(text="Редактировать", callback_data=f"edit:{habit_id}"),
+                InlineKeyboardButton(text="Удалить", callback_data=f"soft_delete:{habit_id}")
+            ]
         ]
     )
     return add_back_to_home_button(menu, callback_data="menu:habits")
