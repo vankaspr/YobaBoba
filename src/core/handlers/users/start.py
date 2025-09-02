@@ -81,10 +81,10 @@ async def show_habits_menu(update: Message | CallbackQuery):
         message = update
 
     await message.answer(
-        f"Это ваше меню привычек.\n"
-        f"Здесь вы можете редактировать, добавлять и удалять привычки.\n"
-        f"А также отслеживать ваш прогресс и получать напоминания!\n"
-        f"Приятного пользования o( ❛ᴗ❛ )o",
+        f"💟 Это ваше меню привычек.\n\n"
+        f"Здесь вы можете <b>редактировать</b>, <b>добавлять</b> и <b>удалять</b> привычки. "
+        f"А также отслеживать ваш <b>прогресс</b> и получать <b>напоминания</b>.\n\n"
+        f"Приятного пользования <b>o( ❛ᴗ❛ )o</b>!",
         reply_markup=habits_menu(),
         parse_mode="HTML"
     )
@@ -94,9 +94,8 @@ async def show_habits_menu(update: Message | CallbackQuery):
 async def show_user_habits(call: CallbackQuery):
     """Show user habits by user id"""
     await call.answer()
-    logger.info("Показываем юзеру его коллекцию привычек")
     await call.message.answer(
-        "Ваши привычки:\n",
+        "📑 Ваши привычки:\n",
         reply_markup=my_habits_menu(),
         parse_mode="HTML"
     )
@@ -106,7 +105,6 @@ async def show_user_habits(call: CallbackQuery):
 async def show_user_habit_stats(call: CallbackQuery):
     """Show user habits statistic|progress bar"""
     await call.answer()
-    logger.info("Показываем юзеру его статистику/прогресс")
     await call.message.answer(
         "Здесь лежит статистика/прогресс пользователя",
         reply_markup=add_only_back_button(callback_data="menu:main_menu"),
@@ -118,7 +116,6 @@ async def show_user_habit_stats(call: CallbackQuery):
 async def show_settings_for_notifications(call: CallbackQuery):
     """Show user settings for notifications"""
     await call.answer()
-    logger.info("Возможность поставить уведомление")
     await call.message.answer(
         "Здесь лежит всё касаемо настройки уведомлений",
         reply_markup=add_only_back_button(callback_data="menu:main_menu"),
@@ -143,8 +140,6 @@ async def show_habit_settings(call: CallbackQuery):
 @router.callback_query(F.data == "add_habit")
 async def add_new_habit(call: CallbackQuery):
     await call.answer()
-    logger.info("add new habit")
-
     await call.message.answer(
         "Хотите добавить новую привычку?",
         reply_markup=confirm_yes_to_add_new_habit(),

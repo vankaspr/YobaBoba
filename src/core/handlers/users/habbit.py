@@ -1,3 +1,14 @@
+"""
+Handler for command --> /add_habit, /my_habits
+Handler for callback --> yes_to_add, all_my_habits
+Handler for callback --> checkin: done & chakin: skipped
+Handler for callback --> delete_all,
+                        archived_habits,
+                        edit,
+                        soft_delete,
+                        hard_delete
+"""
+
 import re
 from datetime import time
 
@@ -335,8 +346,8 @@ async def handle_checkin(
     if not habit:
         logger.debug("Ошибка отметки")
         await call.message.answer(
-            "Возможно вы пытались отметить привычку второй раз, а так нельзя."
-            "Если вы уверенны в другой причине, напишите в поддержку <b>/support</b>.",
+            "Возможно вы пытались отметить привычку второй раз, а так нельзя. "
+            "Если вы уверенны в другой причине, напишите в поддержку 🫴 <b>/support</b>.",
             reply_markup=add_only_back_button(callback_data="menu:habits"),
             parse_mode="HTML"
         )
@@ -364,13 +375,12 @@ async def handle_checkin(
         reply_markup=add_only_back_button(callback_data="menu:habits")
     )
 
-
 # -----------------------------EDITING HABIT--------------------------------------
-
 
 # ---------------------------- SOFT DELETE ----------------------------------------
 
+# ---------------------------- HARD DELETE ----------------------------------------
 
+# ---------------------------- ARCHIVE----------------------------------------
 
 # -------------------------------- DELETE ALL HABITS--------------------------------
-
