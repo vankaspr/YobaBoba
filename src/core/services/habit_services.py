@@ -1,3 +1,6 @@
+import re
+from typing import Tuple, Optional
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.middlewares import logger
@@ -46,3 +49,48 @@ async def process_checkin(
         return None, "Ошибка при сохранении в БД"
 
     return habit, status
+
+
+class HabitFieldValidator:
+    FIELD_LABELS = {
+        "name": "✏️ Название",
+        "description": "📄 Описание",
+        "frequency": "📆 Частота",
+        "target_streak": "🎯 Цель",
+        "reminder_time": "⏰Напоминание"
+    }
+
+    @classmethod
+    def get_instruction(cls, field: str) -> str:
+        instructions = {
+            "name": "Введите название привычки (например: 'Пить 2л воды 💦').",
+            "description": "Введите описание привычки (коротко, 1–2 предложения).",
+            "frequency": "Введите частоту привычки: 'daily' или 'weekly'.",
+            "target_streak": "Введите цель по количеству дней подряд (число).",
+            "reminder_time": "Введите время напоминания в формате HH:MM (например: 08:30).",
+        }
+        return instructions.get(field, "Введите новое значение:\n")
+
+    @classmethod
+    def validate(cls, field: str, value: str) -> Tuple[bool, Optional[str]]:
+        """
+        Validates the value for the specified field.
+        Returns (is_valid, error_message)
+        """
+        if field == "name":
+            if not value.strip():
+                return False, "Название не может быть пустым."
+        elif field == "frequency":
+            if value.lower() not in ("daily", "weekly", "monthly"):
+                return False, "Частота должна быть 'daily', 'weekly' или 'monthly'."
+        elif field == "target_streak":
+            try:
+                if int(value) <= 0:
+                    return False, "Цель должна быть положительным числом."
+            except ValueError:
+                return False, "Цель должна быть числом."
+        elif field == "reminder_time":
+            if not re.match(r"^(?:[01]\d|2[0-3]):[0-5]\d$", value):
+                return False, "Неверный формат времени. Используйте HH:MM (00:00–23:59)."
+
+        return True, None
