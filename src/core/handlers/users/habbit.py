@@ -1,6 +1,8 @@
 import re
 from datetime import time
 
+from aiogram.exceptions import TelegramBadRequest
+
 from core.keyboards.menu_keyboard import habits_keyboard, habit_action_keyboard
 from core.middlewares import logger
 
@@ -16,10 +18,11 @@ from core.services import add_only_back_button
 from core.services.habit_services import process_checkin
 
 from core.utilities.habit_utils import get_habit_with_validation, generate_habit_text
+
 from database.crud import (
     create_new_habit,
     get_user_habits,
-    get_habit_by_id, create_checkin)
+)
 
 habit_router = Router()
 habit_router.message.filter(BannedUserFilter())
@@ -332,36 +335,42 @@ async def handle_checkin(
     if not habit:
         logger.debug("Ошибка отметки")
         await call.message.answer(
-            "Произошла ошибка отметки",
-            reply_markup=add_only_back_button(callback_data="menu:habits")
+            "Возможно вы пытались отметить привычку второй раз, а так нельзя."
+            "Если вы уверенны в другой причине, напишите в поддержку <b>/support</b>.",
+            reply_markup=add_only_back_button(callback_data="menu:habits"),
+            parse_mode="HTML"
         )
         return
 
-    text = generate_habit_text(habit, full=False)
-    status_message = "✅ Записано!" if status == "completed" else "⏭ Пропуск сохранён"
+    status_message = "✅ Отметка сохранена!" if status == "completed" else "⏭ Пропуск сохранён"
+    popup_message = "✅ Записано!" if status == "completed" else "⏭ Пропуск!"
+    new_text = f"{generate_habit_text(habit, full=False)}\n\n<i>{status_message}</i>"
 
-    await call.message.edit_text(
-        text,
-        reply_markup=habit_action_keyboard(habit_id=habit.id)
-    )
+    try:
+        await call.message.edit_text(
+            new_text,
+            reply_markup=habit_action_keyboard(habit_id=habit.id),
+            parse_mode="HTML"
+        )
+    except TelegramBadRequest as e:
+        logger.error("Телеграм не может обработать эти сообщения")
+        if "message is not modified" in str(e):
+            pass
+        else:
+            raise
+
     await call.answer(
-        status_message,
+        popup_message,
         reply_markup=add_only_back_button(callback_data="menu:habits")
     )
 
+
 # -----------------------------EDITING HABIT--------------------------------------
-@habit_router.callback_query(F.data == "yes_to_edit")
-async def confirm_yes_to_edit(call: CallbackQuery):
-    pass
 
 
 # ---------------------------- SOFT DELETE ----------------------------------------
-@habit_router.callback_query(F.data == "yes_to_delete")
-async def confirm_yes_to_delete(call: CallbackQuery):
-    pass
+
 
 
 # -------------------------------- DELETE ALL HABITS--------------------------------
-@habit_router.callback_query(F.data == "delete_all")
-async def confirm_yes_to_delete_all(call: CallbackQuery):
-    pass
+
