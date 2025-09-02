@@ -1,5 +1,5 @@
 from typing import Optional, List
-from sqlalchemy import select, update, and_, func
+from sqlalchemy import select, update, and_, func, delete
 from sqlalchemy.exc import SQLAlchemyError
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -258,6 +258,49 @@ async def deactivate_habit(
         return False
 
 
+async def activate_habit(
+        session: AsyncSession,
+        habit_id: int
+) -> bool:
+    """
+    Reactivate habit (undo soft delete)
+    """
+    try:
+        habit = await get_habit_by_id(session, habit_id)
+        if not habit:
+            logger.error(f"Habit {habit_id} not found")
+            return False
+
+        habit.is_active = True
+        await session.commit()
+        return True
+
+    except SQLAlchemyError as e:
+        await session.rollback()
+        logger.error(f"Error reactivate habit {habit_id}: {e}")
+        return False
+
+
+async def delete_habit_by_id(
+        session: AsyncSession,
+        habit_id: int
+) -> bool:
+    """
+    Hard delete habit by ID
+    """
+    try:
+        stmt = delete(Habits).where(Habits.id == habit_id)
+        result = await session.execute(stmt)
+        await session.commit()
+        logger.debug(f"Удалена привычка {habit_id}")
+        return result.rowcount > 0
+
+    except SQLAlchemyError as e:
+        await session.rollback()
+        logger.error(f"Error hard delete habit {habit_id}: {e}")
+        return False
+
+
 async def delete_all_habits(
         session: AsyncSession,
         user_id: int
@@ -267,14 +310,10 @@ async def delete_all_habits(
     """
 
     try:
-        stmt = (
-            update(Habits)
-            .where(Habits.user_id == user_id)
-            .values(is_active=False)
-        )
-
+        stmt = delete(Habits).where(Habits.user_id == user_id)
         result = await session.execute(stmt)
         await session.commit()
+        logger.debug(f"Удалены все привычки для юзера: {user_id}")
         return result.rowcount
 
     except SQLAlchemyError as e:
@@ -437,6 +476,7 @@ async def get_habit_checkins(
             f"Error getting checkins for habit {habit_id}: {e}"
         )
         return []
+
 
 async def get_today_checkins(
         session: AsyncSession,
