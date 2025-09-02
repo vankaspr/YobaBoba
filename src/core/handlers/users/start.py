@@ -13,11 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.keyboards.menu_keyboard import (
     habits_menu,
-    my_habits_menu,
-    habit_settings,
-    confirm_yes_to_add_new_habit,
-    confirm_yes_to_edit_habit,
-    confirm_yes_to_delete_habit
+    my_habits_menu, delete_zone_keyboard, confirm_yes_to_add_new_habit,
 )
 
 from database.crud import get_or_create_user
@@ -130,14 +126,16 @@ async def show_settings_for_notifications(call: CallbackQuery):
     )
 
 
-@router.callback_query(F.data == "habit_settings")
+@router.callback_query(F.data == "delete_zone")
 async def show_habit_settings(call: CallbackQuery):
     """Show habits settings"""
     await call.answer()
-    logger.info("Показываем редактор привычек")
+    logger.info("Кто-то воспользовался опасной зоной")
     await call.message.answer(
-        f"Здесь вы можете начать добавлять привычки...",
-        reply_markup=habit_settings(),
+        f"Вы хотите удалить все свои привычки?\n\n"
+        f"Обратите внимание, что привычки удаляться <b>навсегда</b> и их <b>нельзя</b> будет восстановить, как и ваш прогресс.\n\n"
+        f"Если вы всё же уверенны в своих действиях, нажмите соответствующую кнопку:\n",
+        reply_markup=delete_zone_keyboard(),
         parse_mode="HTML"
     )
 
@@ -150,29 +148,5 @@ async def add_new_habit(call: CallbackQuery):
     await call.message.answer(
         "Хотите добавить новую привычку?",
         reply_markup=confirm_yes_to_add_new_habit(),
-        parse_mode="HTML"
-    )
-
-
-@router.callback_query(F.data == "edit_habit")
-async def edit_habit(call: CallbackQuery):
-    await call.answer()
-    logger.info("edit habit")
-
-    await call.message.answer(
-        f"Хотите отредактировать привычки?",
-        reply_markup=confirm_yes_to_edit_habit(),
-        parse_mode="HTML"
-    )
-
-
-@router.callback_query(F.data == "delete_habit")
-async def delete_habit(call: CallbackQuery):
-    await call.answer()
-    logger.info("delete habit")
-
-    await call.message.answer(
-        "Хотите удалить привычки?",
-        reply_markup=confirm_yes_to_delete_habit(),
         parse_mode="HTML"
     )
