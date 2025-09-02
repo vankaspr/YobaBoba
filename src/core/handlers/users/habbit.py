@@ -9,11 +9,11 @@ Handler for callback --> delete_all,
                         hard_delete
 """
 
-
 from datetime import time
 from aiogram.exceptions import TelegramBadRequest
 
-from core.keyboards.menu_keyboard import habits_keyboard, habit_action_keyboard, edit_habit_keyboard
+from core.keyboards.menu_keyboard import habits_keyboard, habit_action_keyboard, edit_habit_keyboard, \
+    confirm_to_soft_delete, confirm_to_hard_delete, reactivate_keyboard
 from core.middlewares import logger
 
 from aiogram import Router, F
@@ -31,7 +31,7 @@ from core.utilities.habit_utils import get_habit_with_validation, generate_habit
 
 from database.crud import (
     create_new_habit,
-    get_user_habits, get_habit_by_id, edit_habit,
+    get_user_habits, get_habit_by_id, edit_habit, deactivate_habit, delete_habit_by_id, activate_habit
 )
 
 habit_router = Router()
@@ -47,6 +47,8 @@ class HabitStates(StatesGroup):
     waiting_for_reminder_time = State()
     waiting_for_confirmation = State()
     waiting_new_value = State()
+    waiting_for_confirm_to_soft_delete = State()
+    waiting_for_confirm_to_hard_delete = State()
 
 
 # -----------------------ADD NEW HABIT PROCESS---------------------------------------
@@ -283,10 +285,11 @@ async def show_all_active_habit(
     else:
         message = update
 
-    habits = await get_user_habits(session=session, user_id=user_id)
+    habits = await get_user_habits(session=session, user_id=user_id, only_active=True)
     if not habits:
         await message.answer("Активных привычек нет.\n"
-                             "Чтобы создать их выполните /add_habit")
+                             "Чтобы создать их выполните /add_habit",
+                             reply_markup=add_only_back_button(callback_data="menu:habits"))
         return
 
     await message.answer(
@@ -471,14 +474,67 @@ async def process_new_value(
 
 # ---------------------------- SOFT DELETE ----------------------------------------
 @habit_router.callback_query(F.data.startswith("soft_delete:"))
-async def deactivate_habit_handle():
-    pass
+async def deactivate_habit_handle(
+        call: CallbackQuery,
+        session: AsyncSession,
+        state: FSMContext,
+
+):
+    """
+    Takes the ID of the habit and stores it in
+    a state for confirmation of deactivation by the user
+    """
+
+    habit_id = int(call.data.split(":")[1])
+    habit = await get_habit_by_id(session, habit_id)
+
+    if not habit:
+        logger.warning("Habit not found")
+        await call.answer("Такой привычки не существует или она где-то потерялась", show_alert=True)
+        return
+
+    await state.set_state(HabitStates.waiting_for_confirm_to_soft_delete)
+    await state.update_data(habit_id=habit.id)
+
+    await call.message.edit_text(
+        f"Деактивировать привычку <b>{habit.name}</b>?\n"
+        f"Её всегда можно будет восстановить в разделе <b>архивных привычек</b>.",
+        parse_mode="HTML",
+        reply_markup=confirm_to_soft_delete()
+
+    )
 
 
-# ---------------------------- HARD DELETE ----------------------------------------
-@habit_router.callback_query(F.data.startswith("hard_delete:"))
-async def delete_habit_handle():
-    pass
+@habit_router.callback_query(F.data.startswith("soft:"), HabitStates.waiting_for_confirm_to_soft_delete)
+async def process_soft_delete(
+        call: CallbackQuery,
+        session: AsyncSession,
+        state: FSMContext,
+):
+    """
+    Deactivates habit by ID using it from state
+    """
+    data = await state.get_data()
+    habit_id = data["habit_id"]
+
+    try:
+        await deactivate_habit(session=session, habit_id=habit_id)
+
+        await (call.message.edit_text(
+            "✅ Деактивация прошла успешно.",
+            reply_markup=add_only_back_button(callback_data="menu:habits")
+        ))
+
+    except Exception as e:
+        logger.error(f"Деактивация не удалась: {e}")
+        await call.message.edit_text(
+            "⚠️ Что-то пошло не так. Попробуйте позже!",
+            reply_markup=add_only_back_button(callback_data="menu:habits")
+        )
+        return
+
+    finally:
+        await state.clear()
 
 
 # ---------------------------- ARCHIVE----------------------------------------
