@@ -9,12 +9,11 @@ Handler for callback --> delete_all,
                         hard_delete
 """
 
-import re
-from datetime import time
 
+from datetime import time
 from aiogram.exceptions import TelegramBadRequest
 
-from core.keyboards.menu_keyboard import habits_keyboard, habit_action_keyboard
+from core.keyboards.menu_keyboard import habits_keyboard, habit_action_keyboard, edit_habit_keyboard
 from core.middlewares import logger
 
 from aiogram import Router, F
@@ -26,13 +25,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.filters import BannedUserFilter
 from core.services import add_only_back_button
-from core.services.habit_services import process_checkin
+from core.services.habit_services import process_checkin, HabitFieldValidator
 
-from core.utilities.habit_utils import get_habit_with_validation, generate_habit_text
+from core.utilities.habit_utils import get_habit_with_validation, generate_habit_text, validate_field
 
 from database.crud import (
     create_new_habit,
-    get_user_habits,
+    get_user_habits, get_habit_by_id, edit_habit,
 )
 
 habit_router = Router()
@@ -47,6 +46,7 @@ class HabitStates(StatesGroup):
     waiting_for_target_streak = State()
     waiting_for_reminder_time = State()
     waiting_for_confirmation = State()
+    waiting_new_value = State()
 
 
 # -----------------------ADD NEW HABIT PROCESS---------------------------------------
@@ -83,12 +83,11 @@ async def process_habit_name(
     """
     Handling the name of the habit
     """
-    if len(message.text) > 100:
-        await message.answer(
-            "Название слишком длинное (макс. 100 символов).\n"
-            "Попробуйте ещё раз:"
-        )
+    is_valid, instruction, error = validate_field("name", message.text)
+    if not is_valid:
+        await message.answer(f"⚠️ {error}\n{instruction}")
         return
+
     await state.update_data(name=message.text)
     await state.set_state(HabitStates.waiting_for_description)
     await message.answer(
@@ -107,11 +106,9 @@ async def process_habit_description(
     """
     description = message.text if message.text.lower() != "пропустить" else None
 
-    if description and len(description) > 500:
-        await message.answer(
-            "Описание слишком длинное(макс. 500 символов.\n"
-            "Попробуйте ещё раз:"
-        )
+    is_valid, instruction, error = validate_field("description", message.text)
+    if not is_valid:
+        await message.answer(f"⚠️ {error}\n{instruction}")
         return
 
     await state.update_data(description=description)
@@ -135,13 +132,10 @@ async def process_habit_frequency(
     Processing the frequency of execution
     """
     frequency = message.text.lower().strip()
-    valid_frequency = ["daily", "weekly", "monthly"]
 
-    if frequency not in valid_frequency:
-        await message.answer(
-            "Пожалуйста, введите одно из допустимых значений:\n"
-            "daily, weekly или monthly"
-        )
+    is_valid, instruction, error = validate_field("frequency", message.text)
+    if not is_valid:
+        await message.answer(f"⚠️ {error}\n{instruction}")
         return
 
     await state.update_data(frequency=frequency)
@@ -160,12 +154,11 @@ async def process_target_streak(
     """
     Processing of the target streak
     """
-    try:
-        target_streak = int(message.text)
-        if target_streak <= 0:
-            raise ValueError
-    except ValueError:
-        await message.answer("Пожалуйста, введите положительное число:")
+    target_streak = int(message.text)
+
+    is_valid, instruction, error = validate_field("target_streak", message.text)
+    if not is_valid:
+        await message.answer(f"⚠️ {error}\n{instruction}")
         return
 
     await state.update_data(target_streak=target_streak)
@@ -189,11 +182,9 @@ async def process_habit_reminder_time(
     if message.text.lower() == "пропустить":
         reminder_time = None
     else:
-        time_pattern = r'^([0-1]?[0-9]|2[0-3]):([0-5][0-9])$'
-        if not re.match(time_pattern, message.text):
-            await message.answer(
-                "Неверный формат времени. Введите в формате ЧЧ:ММ (например, 09:00):"
-            )
+        is_valid, instruction, error = validate_field("reminder_time", message.text)
+        if not is_valid:
+            await message.answer(f"⚠️ {error}\n{instruction}")
             return
 
         hours, minutes = map(int, message.text.split(':'))
@@ -375,12 +366,128 @@ async def handle_checkin(
         reply_markup=add_only_back_button(callback_data="menu:habits")
     )
 
+
 # -----------------------------EDITING HABIT--------------------------------------
 
+
+@habit_router.callback_query(F.data.startswith("edit:"))
+async def edit_habit_handler(
+        call: CallbackQuery,
+        session: AsyncSession,
+):
+    """
+     Handler to call the edit menu of a specific habit.
+    Opens a keyboard for selecting which field to change.
+    """
+    habit_id = int(call.data.split(":")[1])
+    habit = await get_habit_by_id(session, habit_id)
+
+    if not habit:
+        logger.warning("Habit not found")
+        await call.answer("Такой привычки не существует или она где-то потерялась", show_alert=True)
+        return
+
+    await call.message.edit_text(
+        f"Что вы хотите изменить у привычки <b>{habit.name.upper()}</b>?",
+        reply_markup=edit_habit_keyboard(habit_id),
+        parse_mode="HTML"
+    )
+
+    await call.answer()
+
+
+@habit_router.callback_query(F.data.startswith("edit_field:"))
+async def edit_field_handler(
+        call: CallbackQuery,
+        state: FSMContext,
+):
+    """
+    Handler for selecting a specific field for editing.
+    Saves habit_id and field to state, puts it into pending new value.
+    """
+    _, field, habit_id = call.data.split(":")
+    await state.update_data(habit_id=int(habit_id), field=field)
+
+    await state.set_state(HabitStates.waiting_new_value)
+
+    user_label = HabitFieldValidator.FIELD_LABELS.get(field, field)
+
+    await call.message.answer(
+        f"Введите новое значение для поля <b>{user_label.upper()}</b>:\n",
+        parse_mode="HTML"
+    )
+
+
+@habit_router.message(HabitStates.waiting_new_value)
+async def process_new_value(
+        message: Message,
+        state: FSMContext,
+        session: AsyncSession,
+):
+    """
+    Handler of accepting a new value from the user.
+    After input, updates the habit in the database and reports success.
+    """
+
+    data = await state.get_data()
+    habit_id = data["habit_id"]
+    field = data["field"]
+    new_value = message.text
+
+    is_valid, instruction, error_message = validate_field(field, new_value)
+    if not is_valid:
+        await message.answer(
+            f"⚠️ {error_message}\n\n{instruction}",
+            parse_mode="HTML"
+        )
+        return
+
+    try:
+        habit = await edit_habit(session=session, habit_id=habit_id, **{field: new_value})
+
+        if habit:
+            user_label = HabitFieldValidator.FIELD_LABELS.get(field, field)
+            await message.answer(
+                f"✅ Поле <b>{user_label}</b> обновлено!",
+                parse_mode="HTML",
+                reply_markup=add_only_back_button(callback_data="menu:habits")
+            )
+        else:
+            await message.answer(
+                "⚠️ Не удалось обновить привычку. Попробуйте ещё раз.",
+                reply_markup=add_only_back_button(callback_data="menu:habits")
+            )
+
+    except Exception as e:
+        logger.error(f"Не удалось обновить поле {field} для привычки: {e}")
+        await message.answer(
+            "⚠️ Ошибка при редактировании привычки."
+        )
+        return
+
+    finally:
+        await state.clear()
+
+
 # ---------------------------- SOFT DELETE ----------------------------------------
+@habit_router.callback_query(F.data.startswith("soft_delete:"))
+async def deactivate_habit_handle():
+    pass
+
 
 # ---------------------------- HARD DELETE ----------------------------------------
+@habit_router.callback_query(F.data.startswith("hard_delete:"))
+async def delete_habit_handle():
+    pass
+
 
 # ---------------------------- ARCHIVE----------------------------------------
+@habit_router.callback_query(F.data == "archived_habits")
+async def get_archive_of_habits():
+    pass
+
 
 # -------------------------------- DELETE ALL HABITS--------------------------------
+@habit_router.callback_query(F.data == "delete_all")
+async def delete_all_habits():
+    pass
