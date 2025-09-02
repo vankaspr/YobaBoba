@@ -73,25 +73,29 @@ def confirm_yes_to_add_new_habit() -> InlineKeyboardMarkup:
     return add_back_to_home_button(menu, text="← Вернуться к редактору", callback_data="menu:habits")
 
 
-def habits_keyboard(habits: List[Habits]) -> InlineKeyboardMarkup:
+def habits_keyboard(
+        habits: List[Habits],
+        archived: bool = False,
+        show_archived_button: bool = True
+) -> InlineKeyboardMarkup:
     keyboard = []
 
     for habit in habits:
         keyboard.append(
             [InlineKeyboardButton(
                 text=habit.name,
-                callback_data=f"habit:{habit.id}"
+                callback_data=f"{'archived' if archived else 'habit'}:{habit.id}"
             )]
         )
-
-    keyboard.append(
-        [
-            InlineKeyboardButton(
-            text="📦 Архивные привычки",
-            callback_data="archived_habits"
-            )
-        ]
-    )
+    if not archived and show_archived_button:
+        keyboard.append(
+            [
+                InlineKeyboardButton(
+                text="📦 Архивные привычки",
+                callback_data="archived_habits"
+                )
+            ]
+        )
 
     keyboard.append(
         [
@@ -135,3 +139,31 @@ def edit_habit_keyboard(habit_id: int) -> InlineKeyboardMarkup:
             [InlineKeyboardButton(text="← Назад", callback_data=f"habit:{habit_id}")]
         ]
     )
+
+def confirm_to_soft_delete():
+    menu = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="⚠️ Деактивировать", callback_data="soft:confirm_to_delete")]
+        ]
+    )
+
+    return add_back_to_home_button(menu, callback_data="menu:habits")
+
+
+def confirm_to_hard_delete():
+    menu = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="📛 Удалить", callback_data="hard:confirm_to_delete")]
+        ]
+    )
+
+    return add_back_to_home_button(menu, callback_data="menu:habits")
+
+def reactivate_keyboard(habit_id):
+    menu = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="♻️ Восстановить", callback_data=f"reactivate_habit:{habit_id}")]
+        ]
+    )
+
+    return add_back_to_home_button(menu, callback_data="menu:habits")

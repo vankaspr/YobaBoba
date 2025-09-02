@@ -424,7 +424,8 @@ async def create_checkin(
 async def get_user_habits(
         session: AsyncSession,
         user_id: int,
-        only_active: bool = True,
+        only_active: bool = None,
+        only_inactive: bool = None,
 ) -> List[Habits]:
     """
     Get all user habits
@@ -433,8 +434,10 @@ async def get_user_habits(
     try:
         query = select(Habits).where(Habits.user_id == user_id)
 
-        if only_active:
+        if only_active is True:
             query = query.where(Habits.is_active == True)
+        elif only_inactive is True:
+            query = query.where(Habits.is_active == False)
 
         query = query.order_by(Habits.creation_date.desc())
 
