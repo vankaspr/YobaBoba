@@ -122,3 +122,16 @@ def habit_action_keyboard(habit_id: int) -> InlineKeyboardMarkup:
         ]
     )
     return add_back_to_home_button(menu, callback_data="menu:habits")
+
+
+def edit_habit_keyboard(habit_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="✏️ Название", callback_data=f"edit_field:name:{habit_id}")],
+            [InlineKeyboardButton(text="📄 Описание", callback_data=f"edit_field:description:{habit_id}")],
+            [InlineKeyboardButton(text="📆 Частота", callback_data=f"edit_field:frequency:{habit_id}")],
+            [InlineKeyboardButton(text="🎯 Цель", callback_data=f"edit_field:target_streak:{habit_id}")],
+            [InlineKeyboardButton(text="⏰ Напоминание", callback_data=f"edit_field:reminder_time:{habit_id}")],
+            [InlineKeyboardButton(text="← Назад", callback_data=f"habit:{habit_id}")]
+        ]
+    )
