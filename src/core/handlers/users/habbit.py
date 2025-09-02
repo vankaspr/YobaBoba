@@ -538,9 +538,164 @@ async def process_soft_delete(
 
 
 # ---------------------------- ARCHIVE----------------------------------------
+@habit_router.message(Command("my_archive_habits"))
 @habit_router.callback_query(F.data == "archived_habits")
-async def get_archive_of_habits():
-    pass
+async def show_archive_habits(
+        update: Message | CallbackQuery,
+        session: AsyncSession,
+):
+    """
+    Show all NOT active habits
+    """
+
+    user_id = update.from_user.id
+
+    if isinstance(update, CallbackQuery):
+        await update.answer()
+        message = update.message
+    else:
+        message = update
+
+    habits = await get_user_habits(session, user_id, only_inactive=True)
+    if not habits:
+        await message.answer(
+            "В архиве пусто 📦 \n",
+            reply_markup=add_only_back_button(callback_data="menu:habits")
+        )
+        return
+
+    await message.answer(
+        "Ваши архивные привычки:",
+        reply_markup=habits_keyboard(habits, archived=True, show_archived_button=False)
+    )
+
+
+@habit_router.callback_query(F.data.startswith("archived:"))
+async def show_inactive_habit_info(
+        call: CallbackQuery,
+        session: AsyncSession,
+):
+    """
+    Show inactive habit info by habit ID
+    """
+
+    habit_id = int(call.data.split(":")[1])
+    habit = await get_habit_with_validation(session=session, habit_id=habit_id)
+
+    if not habit:
+        await call.message.answer(
+            "Привычка не найдена",
+            reply_markup=add_only_back_button(callback_data="menu:habits")
+        )
+        return
+
+    text = generate_habit_text(habit)
+
+    await call.message.answer(
+        text,
+        reply_markup=reactivate_keyboard(habit_id)
+    )
+
+
+@habit_router.callback_query(F.data.startswith("reactivate_habit"))
+async def process_to_reactivate(
+        call: CallbackQuery,
+        session: AsyncSession
+):
+    """
+    Reactivate habit by ID
+    """
+    _, habit_id = call.data.split(":")
+    habit_id = int(habit_id)
+
+    habit = await activate_habit(session, habit_id)
+
+    if not habit:
+        logger.debug("Ошибка активации")
+        await call.message.answer(
+            f"Очередная неприятность, наберитесь терпения.",
+            reply_markup=add_only_back_button(callback_data="menu:habits"),
+            parse_mode="HTML"
+        )
+        return
+
+    try:
+        await call.message.answer(
+            f"Привычка успешно восстановлена!",
+            reply_markup=add_only_back_button(callback_data="all_my_habits"),
+            parse_mode="HTML"
+        )
+
+    except TelegramBadRequest as e:
+        logger.error("Телеграм не может обработать эти сообщения")
+        if "message is not modified" in str(e):
+            pass
+        else:
+            raise
+
+    await call.answer("Успешно восстановлено!")
+
+
+# ---------------------------- HARD DELETE ----------------------------------------
+@habit_router.callback_query(F.data.startswith("hard_delete:"))
+async def delete_habit_handle(
+        call: CallbackQuery,
+        session: AsyncSession,
+        state: FSMContext,
+):
+    """
+    Takes the habit ID and saves it to a state to confirm deletion
+    """
+    habit_id = int(call.data.split(":")[1])
+    habit = await get_habit_by_id(session, habit_id)
+
+    if not habit:
+        logger.warning("Habit not found")
+        await call.answer("Такой привычки не существует или она где-то потерялась", show_alert=True)
+        return
+
+    await state.set_state(HabitStates.waiting_for_confirm_to_hard_delete)
+    await state.update_data(habit_id=habit.id)
+
+    await call.message.edit_text(
+        f"Вы уверены, что хотите навсегда удалить <b>{habit.name}</b>?\n"
+        f"Эту привычку нельзя будет восстановить.",
+        parse_mode="HTML",
+        reply_markup=confirm_to_hard_delete()
+
+    )
+
+
+@habit_router.callback_query(F.data.startswith("hard:"), HabitStates.waiting_for_confirm_to_hard_delete)
+async def process_hard_delete(
+        call: CallbackQuery,
+        state: FSMContext,
+        session: AsyncSession,
+):
+    """
+    Removes the habit irrevocably
+    """
+    data = await state.get_data()
+    habit_id = data["habit_id"]
+
+    try:
+        await delete_habit_by_id(session=session, habit_id=habit_id)
+
+        await call.message.edit_text(
+            "✅ Удаление прошло успешно.",
+            reply_markup=add_only_back_button(callback_data="menu:habits")
+        )
+
+    except Exception as e:
+        logger.error(f"Удаление не удалась: {e}")
+        await call.message.edit_text(
+            "⚠️ Что-то пошло не так. Попробуйте позже!",
+            reply_markup=add_only_back_button(callback_data="menu:habits")
+        )
+        return
+
+    finally:
+        await state.clear()
 
 
 # -------------------------------- DELETE ALL HABITS--------------------------------
