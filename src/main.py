@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 from config import DB_DIR
+from core.scheduler.setup import setup_scheduler
 from database import engine, Base
 from core.handlers.admin import admin_router, auxiliary_router
 from core.handlers.users import (router,
@@ -50,8 +51,11 @@ async def main():
 
 
     await set_commands()
-
     await bot.delete_webhook(drop_pending_updates=True)
+
+    scheduler = setup_scheduler()
+    scheduler.start()
+    logger.debug("Схедулер запущен")
 
     logger.info("✅ Бот успешно запущен!")
     await dp.start_polling(bot)
