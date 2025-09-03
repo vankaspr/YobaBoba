@@ -6,7 +6,11 @@ from pathlib import Path
 from config import DB_DIR
 from database import engine, Base
 from core.handlers.admin import admin_router, auxiliary_router
-from core.handlers.users import router, support_router, habit_router
+from core.handlers.users import (router,
+                                 support_router,
+                                 habit_router,
+                                 noti_router,
+                                 progress_router)
 from core.middlewares.ban import BanMiddleware
 
 from settings import dp, bot
@@ -41,6 +45,9 @@ async def main():
     dp.include_router(router=admin_router)
     dp.include_router(router=auxiliary_router)
     dp.include_router(router=habit_router)
+    dp.include_router(router=noti_router)
+    dp.include_router(router=progress_router)
+
 
     await set_commands()
 
