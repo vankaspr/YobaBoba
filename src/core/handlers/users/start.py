@@ -3,7 +3,6 @@ Handler for command --> /start
 Handler for callback --> menu:home
 Handler for callback --> /help
 """
-from pyexpat.errors import messages
 
 from aiogram import Router, F
 from aiogram.filters import CommandStart, Command
@@ -11,11 +10,7 @@ from aiogram.types import Message, CallbackQuery
 from aiogram.utils import markdown
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.keyboards.menu_keyboard import (
-    habits_menu,
-    my_habits_menu, delete_zone_keyboard, confirm_yes_to_add_new_habit,
-)
-
+from core.keyboards.menu_keyboard import habits_menu
 from database.crud import get_or_create_user
 from core.filters import BannedUserFilter
 from core.keyboards import menu_kb
@@ -47,9 +42,8 @@ async def handle_start(message: Message, session: AsyncSession):
 async def cmd_back_to_home(call: CallbackQuery):
     """Return to main menu"""
     await call.answer()
-    logger.info("Вернулись в главное меню.")
     await call.message.edit_text(
-        "Вы вернулись в главное меню 🤸🏻", reply_markup=menu_kb(call.from_user.id)
+        "Вы вернулись в главное меню 🤸🏻:\n", reply_markup=menu_kb(call.from_user.id)
     )
 
 
@@ -86,62 +80,5 @@ async def show_habits_menu(update: Message | CallbackQuery):
         f"А также отслеживать ваш <b>прогресс</b> и получать <b>напоминания</b>.\n\n"
         f"Приятного пользования <b>o( ❛ᴗ❛ )o</b>!",
         reply_markup=habits_menu(),
-        parse_mode="HTML"
-    )
-
-
-@router.callback_query(F.data == "menu:habits")
-async def show_user_habits(call: CallbackQuery):
-    """Show user habits by user id"""
-    await call.answer()
-    await call.message.answer(
-        "📑 Ваши привычки:\n",
-        reply_markup=my_habits_menu(),
-        parse_mode="HTML"
-    )
-
-
-@router.callback_query(F.data == "habit_streak")
-async def show_user_habit_stats(call: CallbackQuery):
-    """Show user habits statistic|progress bar"""
-    await call.answer()
-    await call.message.answer(
-        "Здесь лежит статистика/прогресс пользователя",
-        reply_markup=add_only_back_button(callback_data="menu:main_menu"),
-        parse_mode="HTML"
-    )
-
-
-@router.callback_query(F.data == "notifications")
-async def show_settings_for_notifications(call: CallbackQuery):
-    """Show user settings for notifications"""
-    await call.answer()
-    await call.message.answer(
-        "Здесь лежит всё касаемо настройки уведомлений",
-        reply_markup=add_only_back_button(callback_data="menu:main_menu"),
-        parse_mode="HTML"
-    )
-
-
-@router.callback_query(F.data == "delete_zone")
-async def show_habit_settings(call: CallbackQuery):
-    """Show habits settings"""
-    await call.answer()
-    logger.info("Кто-то воспользовался опасной зоной")
-    await call.message.answer(
-        f"Вы хотите удалить все свои привычки?\n\n"
-        f"Обратите внимание, что привычки удаляться <b>навсегда</b> и их <b>нельзя</b> будет восстановить, как и ваш прогресс.\n\n"
-        f"Если вы всё же уверенны в своих действиях, нажмите соответствующую кнопку:\n",
-        reply_markup=delete_zone_keyboard(),
-        parse_mode="HTML"
-    )
-
-
-@router.callback_query(F.data == "add_habit")
-async def add_new_habit(call: CallbackQuery):
-    await call.answer()
-    await call.message.answer(
-        "Хотите добавить новую привычку?",
-        reply_markup=confirm_yes_to_add_new_habit(),
         parse_mode="HTML"
     )

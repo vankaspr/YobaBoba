@@ -10,15 +10,15 @@ Handler for callback --> delete_all,
 """
 
 from datetime import time
-from locale import normalize
-
 from aiogram.exceptions import TelegramBadRequest
 
 from core.keyboards.menu_keyboard import (
     habits_keyboard, habit_action_keyboard,
     edit_habit_keyboard, confirm_to_soft_delete,
-    confirm_to_hard_delete, reactivate_keyboard, confirm_to_all_delete
-)
+    confirm_to_hard_delete, reactivate_keyboard,
+    confirm_to_all_delete, confirm_yes_to_add_new_habit,
+    delete_zone_keyboard, my_habits_menu)
+
 from core.keyboards.support_keyboard import skip_keyboard, frequency_keyboard, yes_or_no_keyboard
 from core.middlewares import logger
 
@@ -47,6 +47,43 @@ habit_router.message.filter(BannedUserFilter())
 habit_router.callback_query.filter(BannedUserFilter())
 
 
+# -----------------------HANDLERS FOR HABITS---------------------------------------
+@habit_router.callback_query(F.data == "menu:habits")
+async def show_user_habits(call: CallbackQuery):
+    """Show user habits by user id"""
+    await call.answer()
+    await call.message.answer(
+        "📑 Ваши привычки:\n",
+        reply_markup=my_habits_menu(),
+        parse_mode="HTML"
+    )
+
+
+@habit_router.callback_query(F.data == "delete_zone")
+async def show_habit_settings(call: CallbackQuery):
+    """Show habits settings"""
+    await call.answer()
+    logger.info("Кто-то воспользовался опасной зоной")
+    await call.message.answer(
+        f"Вы хотите удалить все свои привычки?\n\n"
+        f"Обратите внимание, что привычки удаляться <b>навсегда</b> и их <b>нельзя</b> будет восстановить, как и ваш прогресс.\n\n"
+        f"Если вы всё же уверенны в своих действиях, нажмите соответствующую кнопку:\n",
+        reply_markup=delete_zone_keyboard(),
+        parse_mode="HTML"
+    )
+
+
+@habit_router.callback_query(F.data == "add_habit")
+async def add_new_habit(call: CallbackQuery):
+    await call.answer()
+    await call.message.answer(
+        "Хотите добавить новую привычку?",
+        reply_markup=confirm_yes_to_add_new_habit(),
+        parse_mode="HTML"
+    )
+
+
+# -----------------------STATEMENT---------------------------------------
 class HabitStates(StatesGroup):
     waiting_for_name = State()
     waiting_for_description = State()
@@ -474,7 +511,6 @@ async def process_new_value(
 
     is_valid, instruction, error_message = validate_field(field, new_value)
     if not is_valid:
-
         reply_markup = frequency_keyboard() if field == "frequency" else None
 
         await message.answer(
@@ -778,6 +814,7 @@ async def delete_all_habits_handler(
         reply_markup=confirm_to_all_delete(),
         parse_mode="HTML"
     )
+
 
 @habit_router.callback_query(F.data.startswith("all:"))
 async def process_delete_all_habits(
