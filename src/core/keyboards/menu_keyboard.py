@@ -36,8 +36,8 @@ def habits_menu() -> InlineKeyboardMarkup:
     menu = InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="📬 Привычки", callback_data="menu:habits")],
-            [InlineKeyboardButton(text="📈 Прогресс", callback_data="habit_streak")],
-            [InlineKeyboardButton(text="⏰ Напоминания", callback_data="notifications")],
+            [InlineKeyboardButton(text="📈 Прогресс", callback_data="menu:progress")],
+            [InlineKeyboardButton(text="⏰ Напоминания", callback_data="menu:notifications")],
         ]
     )
 
