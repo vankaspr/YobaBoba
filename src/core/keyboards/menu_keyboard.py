@@ -6,6 +6,7 @@ from config import admin
 from core.middlewares import logger
 from core.filters import AdminFilter
 from core.services import add_back_to_home_button
+from core.services.const import BACK_TO_HABITS_MENU
 from database.models import Habits
 
 admin_filter = AdminFilter(admin_ids=[admin])
@@ -91,8 +92,8 @@ def habits_keyboard(
         keyboard.append(
             [
                 InlineKeyboardButton(
-                text="📦 Архивные привычки",
-                callback_data="archived_habits"
+                    text="📦 Архивные привычки",
+                    callback_data="archived_habits"
                 )
             ]
         )
@@ -140,6 +141,7 @@ def edit_habit_keyboard(habit_id: int) -> InlineKeyboardMarkup:
         ]
     )
 
+
 def confirm_to_soft_delete():
     menu = InlineKeyboardMarkup(
         inline_keyboard=[
@@ -159,6 +161,7 @@ def confirm_to_hard_delete():
 
     return add_back_to_home_button(menu, callback_data="menu:habits")
 
+
 def reactivate_keyboard(habit_id):
     menu = InlineKeyboardMarkup(
         inline_keyboard=[
@@ -168,10 +171,20 @@ def reactivate_keyboard(habit_id):
 
     return add_back_to_home_button(menu, callback_data="menu:habits")
 
+
 def confirm_to_all_delete():
     menu = InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="📛 Удалить", callback_data="all:confirm_to_delete")]
+        ]
+    )
+    return add_back_to_home_button(menu, callback_data="menu:habits")
+
+
+def my_progress_keyboard() -> InlineKeyboardMarkup:
+    menu = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="Мой прогресс", callback_data="progress:all_stats")]
         ]
     )
     return add_back_to_home_button(menu, callback_data="menu:habits")
