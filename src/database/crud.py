@@ -3,6 +3,7 @@ from sqlalchemy import select, update, and_, func, delete
 from sqlalchemy.exc import SQLAlchemyError
 
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import scoped_session
 
 from database.models import User, BanRecord, Habits, Checkins
 from core.middlewares import logger
@@ -286,6 +287,9 @@ async def activate_habit(
             return False
 
         habit.is_active = True
+        habit.current_streak = 0
+        habit.longest_streak = 0
+
         await session.commit()
         return True
 
@@ -511,7 +515,8 @@ async def get_today_checkins(
             .where(
                 and_(
                     Habits.user_id == user_id,
-                    Checkins.date == today
+                    Checkins.date == today,
+                    Checkins.status == "completed"
                 )
             )
         )
