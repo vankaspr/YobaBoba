@@ -167,3 +167,11 @@ def reactivate_keyboard(habit_id):
     )
 
     return add_back_to_home_button(menu, callback_data="menu:habits")
+
+def confirm_to_all_delete():
+    menu = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="📛 Удалить", callback_data="all:confirm_to_delete")]
+        ]
+    )
+    return add_back_to_home_button(menu, callback_data="menu:habits")
