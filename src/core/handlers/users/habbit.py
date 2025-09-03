@@ -319,12 +319,6 @@ async def process_confirmation(
         )
         await state.clear()
 
-    else:
-        await message.answer(
-            "Пожалуйста, ответьте 'да' для подтверждения или 'нет' для отмены:",
-            reply_markup=yes_or_no_keyboard()
-        )
-        await state.clear()
 
 
 # ------------------- SHOW ALL MY ACTIVE HABIT ----------------------------------
