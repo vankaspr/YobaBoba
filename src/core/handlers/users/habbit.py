@@ -324,6 +324,7 @@ async def process_confirmation(
             "Пожалуйста, ответьте 'да' для подтверждения или 'нет' для отмены:",
             reply_markup=yes_or_no_keyboard()
         )
+        await state.clear()
 
 
 # ------------------- SHOW ALL MY ACTIVE HABIT ----------------------------------
@@ -332,10 +333,13 @@ async def process_confirmation(
 async def show_all_active_habit(
         update: Message | CallbackQuery,
         session: AsyncSession,
+        state: FSMContext,
 ):
     """
     Show all active habits
     """
+    await state.clear()
+
     user_id = update.from_user.id
 
     if isinstance(update, CallbackQuery):
