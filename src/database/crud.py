@@ -49,6 +49,20 @@ async def get_user_by_username(session: AsyncSession, username: str) -> Optional
         return None
 
 
+async def get_all_users(
+        session: AsyncSession,
+) -> List[User]:
+    """
+    Get all users from DB
+    """
+    try:
+        result = await session.execute(select(User))
+        return list(result.scalars().all())
+    except SQLAlchemyError as e:
+        logger.error(f"Error getting all users: {e}")
+        return []
+
+
 async def bun_user(
         session: AsyncSession,
         user_id: int,
@@ -531,4 +545,49 @@ async def reset_streak(
     except SQLAlchemyError as e:
         await session.rollback()
         logger.error(f"Error resetting streak for habit {habit_id}: {e}")
+        return False
+
+
+async def get_users_with_active_habits(
+        session: AsyncSession,
+) -> List[User]:
+    """
+    Get users who have active habits
+    """
+    try:
+        result = await session.execute(
+            select(User).distinct()
+            .join(Habits, User.id == Habits.user_id)
+            .where(Habits.is_active == True)
+        )
+        return list(result.scalars().all())
+    except SQLAlchemyError as e:
+        logger.error(f"Error getting users with active habits: {e}")
+        return []
+
+async def get_checkin_in_period(
+        session: AsyncSession,
+        habit_id: int,
+        start_date: date,
+        end_date: date
+) -> bool:
+    """
+    Check if habit has any checkin in period
+    """
+    try:
+        result = await session.execute(
+            select(Checkins)
+            .where(
+                Checkins.habit_id == habit_id,
+                Checkins.date >= start_date,
+                Checkins.date <= end_date
+            )
+            .limit(1)
+        )
+        return result.scalar_one_or_none() is not None
+
+    except SQLAlchemyError as e:
+        logger.error(
+            f"Error checking checkins in period: {e}"
+        )
         return False
