@@ -60,12 +60,22 @@ class HabitFieldValidator:
         "reminder_time": "⏰Напоминание"
     }
 
+    FREQUENCY_MAPPING = {
+        "ежедневно": "daily",
+        "еженедельно": "weekly",
+        "ежемесячно": "monthly",
+        "🕓 ежедневно": "daily",
+        "📅 еженедельно": "weekly",
+        "🌙 ежемесячно": "monthly"
+    }
+
+
     @classmethod
     def get_instruction(cls, field: str) -> str:
         instructions = {
             "name": "Введите название привычки (например: 'Пить 2л воды 💦').",
             "description": "Введите описание привычки (коротко, 1–2 предложения).",
-            "frequency": "Введите частоту привычки: 'daily' или 'weekly'.",
+            "frequency": "Выберите частоту привычки из предложенных вариантов (daily, weekly, monthly)'.",
             "target_streak": "Введите цель по количеству дней подряд (число).",
             "reminder_time": "Введите время напоминания в формате HH:MM (например: 08:30).",
         }
@@ -81,8 +91,10 @@ class HabitFieldValidator:
             if not value.strip():
                 return False, "Название не может быть пустым."
         elif field == "frequency":
-            if value.lower() not in ("daily", "weekly", "monthly"):
-                return False, "Частота должна быть 'daily', 'weekly' или 'monthly'."
+            lower_value = value.lower()
+            if (lower_value not in cls.FREQUENCY_MAPPING.keys() and
+                    lower_value not in ("daily", "weekly", "monthly")):
+                return False, "Пожалуйста, выберите вариант из клавиатуры ниже."
         elif field == "target_streak":
             try:
                 if int(value) <= 0:
@@ -94,3 +106,11 @@ class HabitFieldValidator:
                 return False, "Неверный формат времени. Используйте HH:MM (00:00–23:59)."
 
         return True, None
+
+    @classmethod
+    def normalize_frequency(cls, value: str) -> str:
+        """
+        Converts Russian variants to English variants
+        """
+        lower_value = value.lower()
+        return cls.FREQUENCY_MAPPING.get(lower_value, lower_value)
