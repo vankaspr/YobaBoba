@@ -1,19 +1,22 @@
 """
-Handler for command --> /add_habit, /my_habits
-Handler for callback --> yes_to_add, all_my_habits
-Handler for callback --> checkin: done & chakin: skipped
+Handler for command --> /add_habit, /my_habits ✅
+Handler for callback --> yes_to_add, all_my_habits ✅
+Handler for callback --> checkin: done & chakin: skipped ✅
 Handler for callback --> delete_all,
-                        archived_habits,
-                        edit,
-                        soft_delete,
-                        hard_delete
+                        archived_habits, ✅
+                        edit, ✅
+                        soft_delete, ✅
+                        hard_delete ✅
 """
 
 from datetime import time
 from aiogram.exceptions import TelegramBadRequest
 
-from core.keyboards.menu_keyboard import habits_keyboard, habit_action_keyboard, edit_habit_keyboard, \
-    confirm_to_soft_delete, confirm_to_hard_delete, reactivate_keyboard
+from core.keyboards.menu_keyboard import (
+    habits_keyboard, habit_action_keyboard,
+    edit_habit_keyboard, confirm_to_soft_delete,
+    confirm_to_hard_delete, reactivate_keyboard, confirm_to_all_delete
+)
 from core.middlewares import logger
 
 from aiogram import Router, F
@@ -31,7 +34,9 @@ from core.utilities.habit_utils import get_habit_with_validation, generate_habit
 
 from database.crud import (
     create_new_habit,
-    get_user_habits, get_habit_by_id, edit_habit, deactivate_habit, delete_habit_by_id, activate_habit
+    get_user_habits, get_habit_by_id,
+    edit_habit, deactivate_habit,
+    delete_habit_by_id, activate_habit, get_user_by_id, delete_all_habits
 )
 
 habit_router = Router()
@@ -49,6 +54,7 @@ class HabitStates(StatesGroup):
     waiting_new_value = State()
     waiting_for_confirm_to_soft_delete = State()
     waiting_for_confirm_to_hard_delete = State()
+    waiting_for_confirm_to_all_delete = State()
 
 
 # -----------------------ADD NEW HABIT PROCESS---------------------------------------
@@ -621,7 +627,7 @@ async def process_to_reactivate(
 
     try:
         await call.message.answer(
-            f"Привычка успешно восстановлена!",
+            f"✅ Привычка успешно восстановлена!",
             reply_markup=add_only_back_button(callback_data="all_my_habits"),
             parse_mode="HTML"
         )
@@ -633,7 +639,7 @@ async def process_to_reactivate(
         else:
             raise
 
-    await call.answer("Успешно восстановлено!")
+    await call.answer("✅ Успешно восстановлено!")
 
 
 # ---------------------------- HARD DELETE ----------------------------------------
@@ -700,5 +706,69 @@ async def process_hard_delete(
 
 # -------------------------------- DELETE ALL HABITS--------------------------------
 @habit_router.callback_query(F.data == "delete_all")
-async def delete_all_habits():
-    pass
+async def delete_all_habits_handler(
+        call: CallbackQuery,
+        session: AsyncSession,
+        state: FSMContext,
+):
+    user_id = call.from_user.id
+
+    active_habit = await get_user_habits(
+        session=session,
+        user_id=user_id,
+        only_active=True
+    )
+
+    archive_habit = await get_user_habits(
+        session=session,
+        user_id=user_id,
+        only_inactive=True
+    )
+
+    await state.set_state(HabitStates.waiting_for_confirm_to_all_delete)
+    await state.update_data(user_id=user_id)
+
+    text = (
+        f"У вас <b>{len(active_habit)}</b> активных привычек и <b>{len(archive_habit)}</b> архивных\n\n"
+        f"Вы уверены, что хотите удалить все свои привычки?\n"
+        f"Их нельзя будет восстановить."
+    )
+
+    await call.message.answer(
+        text,
+        reply_markup=confirm_to_all_delete(),
+        parse_mode="HTML"
+    )
+
+@habit_router.callback_query(F.data.startswith("all:"))
+async def process_delete_all_habits(
+        call: CallbackQuery,
+        session: AsyncSession,
+        state: FSMContext
+):
+    data = await state.get_data()
+    user_id = data["user_id"]
+
+    try:
+        result = await delete_all_habits(session=session, user_id=user_id)
+
+        await call.answer(
+            "Всё удалено!"
+        )
+
+        await call.message.answer(
+            f"Удалено <b>{result}</b> привычек!",
+            reply_markup=add_only_back_button(callback_data="menu:habits"),
+            parse_mode="HTML"
+        )
+
+    except Exception as e:
+        logger.error(f"Удаление не получилось: {e}")
+        await call.message.answer(
+            "Произошла ошибка. Попробуйте позже!",
+            reply_markup=add_only_back_button(callback_data="menu:habits")
+        )
+        return
+
+    finally:
+        await state.clear()
