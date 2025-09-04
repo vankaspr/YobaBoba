@@ -3,7 +3,6 @@ from sqlalchemy import select, update, and_, func, delete
 from sqlalchemy.exc import SQLAlchemyError
 
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import scoped_session
 
 from database.models import User, BanRecord, Habits, Checkins
 from core.middlewares import logger
@@ -181,7 +180,7 @@ async def create_new_habit(
             longest_streak=0,
             creation_date=datetime.now(timezone.utc),
             reminder_time=reminder_time,
-            is_active=True
+            is_active=True,
         )
 
         session.add(new_habit)
@@ -275,10 +274,11 @@ async def deactivate_habit(
 
 async def activate_habit(
         session: AsyncSession,
-        habit_id: int
+        habit_id: int,
+        reset_progress: bool = True
 ) -> bool:
     """
-    Reactivate habit (undo soft delete)
+    Reactivate habit with optional progress reset
     """
     try:
         habit = await get_habit_by_id(session, habit_id)
@@ -287,8 +287,12 @@ async def activate_habit(
             return False
 
         habit.is_active = True
-        habit.current_streak = 0
-        habit.longest_streak = 0
+        habit.status = "active"
+        habit.completed_at = None
+
+        if reset_progress:
+            habit.current_streak = 0
+            habit.longest_streak = 0
 
         await session.commit()
         return True
@@ -570,6 +574,7 @@ async def get_users_with_active_habits(
         logger.error(f"Error getting users with active habits: {e}")
         return []
 
+
 async def get_checkin_in_period(
         session: AsyncSession,
         habit_id: int,
@@ -596,3 +601,51 @@ async def get_checkin_in_period(
             f"Error checking checkins in period: {e}"
         )
         return False
+
+
+async def mark_habit_as_done(
+        session: AsyncSession,
+        habit_id: int,
+) -> Optional[Habits]:
+    """
+    Mark habit as completed (when target streak is reached)
+    """
+
+    try:
+        habit = await get_habit_by_id(session, habit_id)
+        if not habit:
+            return None
+
+        habit.status = "done"
+        habit.completed_at = datetime.now(timezone.utc)
+
+        return habit
+
+    except SQLAlchemyError as e:
+        await session.rollback()
+        logger.error(f"Error marking habit as completed {habit_id}: {e}")
+        return None
+
+
+async def get_habits_ready_for_done(
+        session: AsyncSession
+) -> List[Habits]:
+    """
+    Get all habits that have reached their target streak and are still active
+    """
+
+    try:
+        result = await session.execute(
+            select(Habits)
+            .where(
+                Habits.status == "active",
+                Habits.is_active == True,
+                Habits.current_streak >= Habits.target_streak,
+                Habits.completed_at.is_(None),
+            )
+        )
+        return list(result.scalars().all())
+
+    except SQLAlchemyError as e:
+        logger.error(f"Error getting habits ready for completion: {e}")
+        return []
