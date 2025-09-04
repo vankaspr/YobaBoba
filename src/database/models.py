@@ -8,7 +8,7 @@ from database import Base
 class User(Base):
     __tablename__ = "users"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
+    id = Column(Integer, primary_key=True)
     username = Column(String, nullable=True)
     is_banned = Column(Boolean, nullable=False)
     join_date = Column(
@@ -22,7 +22,7 @@ class User(Base):
 class BanRecord(Base):
     __tablename__ = "bans"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
+    id = Column(Integer, primary_key=True)
     user_id = Column(Integer, ForeignKey("users.id"))
     ban_reason = Column(String(200))
     banned_by = Column(Integer)
