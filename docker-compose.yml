@@ -1,16 +1,17 @@
 version: '3.8'
 
 services:
-  bot:
-    build:
-      dockerfile: ./Dockerfile
-      context: ./
-    #ports:
-    #  - "8000:8000"
+  pg:
+    image: postgres
+    container_name: yoba_postgres
+    environment:
+      POSTGRES_DB: yoba_bot
+      POSTGRES_USER: yoba
+      POSTGRES_PASSWORD: super_secret_password
+    ports:
+      - "5432:5432"
     volumes:
-      - bot_data:/app/data
-    env_file:
-      - .env
+      - postgres_data:/var/lib/postgresql/data
 
 volumes:
-  bot_data: ...
+  postgres_data:
