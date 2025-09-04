@@ -2,6 +2,7 @@ from aiogram import Router, F
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import StatesGroup, State
 from aiogram.types import CallbackQuery
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.filters import BannedUserFilter
 from core.keyboards.support_keyboard import confirm_to_continue, confirm_to_reactive, confirm_to_done_delete
@@ -23,10 +24,13 @@ async def _handle_continue(
         call: CallbackQuery,
         state: FSMContext,
 ):
+    habit_id = int(call.data.split(":")[2])
+
     text = (
         f"Желаете продолжить вашу привычку дальше с сохранением прогресса?"
     )
-    # забрать отсюда айди привычку и полоить в стате
+
+    await state.update_data(habit_id=habit_id)
     await state.set_state(DoneStates.waiting_for_continue)
 
     await call.message.answer(
@@ -36,8 +40,13 @@ async def _handle_continue(
 
 
 @done_router.callback_query(F.data == "_continue:yes", DoneStates.waiting_for_continue)
-async def process_to_continue():
-    pass
+async def process_to_continue(
+        call: CallbackQuery,
+        state: FSMContext,
+        session: AsyncSession,
+):
+    data = await state.get_data()
+    habit_id = data.get("habit_id")
 
 
 # -----------------------RESTART W/O PROGRESS---------------------------------------
@@ -46,10 +55,12 @@ async def _handle_reactive(
         call: CallbackQuery,
         state: FSMContext
 ):
+    habit_id = int(call.data.split(":")[2])
+
     text = (
         f"Желаете полностью возобновить вашу привычку и начать сначала (прогресс не сохраняется)?"
     )
-    # забрать отсюда айди привычку и полоить в стате
+    await state.update_data(habit_id=habit_id)
     await state.set_state(DoneStates.waiting_for_reactive)
 
     await call.message.answer(
@@ -59,8 +70,13 @@ async def _handle_reactive(
 
 
 @done_router.callback_query(F.data == "_reactive:yes", DoneStates.waiting_for_reactive)
-async def process_to_continue():
-    pass
+async def process_to_continue(
+        call: CallbackQuery,
+        state: FSMContext,
+        session: AsyncSession,
+):
+    data = await state.get_data()
+    habit_id = data.get("habit_id")
 
 
 # -----------------------DONE AND DELETE---------------------------------------
@@ -69,10 +85,12 @@ async def _handle_delete(
         call: CallbackQuery,
         state: FSMContext,
 ):
+    habit_id = int(call.data.split(":")[2])
+
     text = (
         f"Желаете завершить свою привычку (удалить)?"
     )
-    # забрать отсюда айди привычку и полоить в стате
+    await state.update_data(habit_id=habit_id)
     await state.set_state(DoneStates.waiting_for_done_delete)
 
     await call.message.answer(
@@ -82,5 +100,10 @@ async def _handle_delete(
 
 
 @done_router.callback_query(F.data == "_delete:yes", DoneStates.waiting_for_done_delete)
-async def process_to_continue():
-    pass
+async def process_to_continue(
+        call: CallbackQuery,
+        state: FSMContext,
+        session: AsyncSession,
+):
+    data = await state.get_data()
+    habit_id = data.get("habit_id")
