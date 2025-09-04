@@ -1,9 +1,7 @@
 import asyncio
-import os
 import sys
 from pathlib import Path
 
-from config import DB_DIR
 from core.scheduler.setup import setup_scheduler
 from database import engine, Base
 from core.handlers.admin import admin_router, auxiliary_router
@@ -63,8 +61,6 @@ async def main():
 
 if __name__ == "__main__":
     logger.info("🔁 Бот запускается...")
-    logger.info(f"Путь к БД: {DB_DIR / 'bot.db'}")
-    logger.info(f"Файл БД существует: {os.path.exists(DB_DIR / 'bot.db')}")
 
     try:
         asyncio.run(main())
