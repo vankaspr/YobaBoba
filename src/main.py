@@ -9,7 +9,8 @@ from core.handlers.users import (router,
                                  support_router,
                                  habit_router,
                                  noti_router,
-                                 progress_router)
+                                 progress_router,
+                                 done_router)
 from core.middlewares.ban import BanMiddleware
 
 from settings import dp, bot
@@ -46,6 +47,7 @@ async def main():
     dp.include_router(router=habit_router)
     dp.include_router(router=noti_router)
     dp.include_router(router=progress_router)
+    dp.include_router(router=done_router)
 
 
     await set_commands()
