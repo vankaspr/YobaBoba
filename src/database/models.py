@@ -53,6 +53,10 @@ class Habits(Base):
     reminder_time = Column(Time, nullable=True)
     is_active = Column(Boolean)
 
+    status = Column(String(20), server_default="active", default="active")
+    # active, done
+    completed_at = Column(DateTime(timezone=True), nullable=True)
+
     user = relationship("User", back_populates="habits")
     checkins = relationship("Checkins", back_populates="habit")
 
