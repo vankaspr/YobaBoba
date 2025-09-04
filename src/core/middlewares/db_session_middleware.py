@@ -11,5 +11,9 @@ class DBSessionMiddleware(BaseMiddleware):
         data: dict[str, Any],
     ) -> Any:
         async with SessionLocal() as session:
-            data["session"] = session
-            return await handler(event, data)
+            try:
+                data["session"] = session
+                return await handler(event, data)
+            except Exception:
+                await session.rollback()
+                raise
