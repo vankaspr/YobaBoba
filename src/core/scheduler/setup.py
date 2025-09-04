@@ -1,6 +1,7 @@
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
-from core.scheduler.task import daily_auto_skip, weekly_auto_skip, monthly_auto_skip
+from core.scheduler.auto_skip import daily_auto_skip, weekly_auto_skip, monthly_auto_skip
+from core.scheduler.habit_checker import check_habit_completion
 from core.services.frequency_services import last_day_of_month
 
 
@@ -13,7 +14,7 @@ def setup_scheduler() -> AsyncIOScheduler:
 
     scheduler.add_job(
         daily_auto_skip,
-        trigger=CronTrigger(hour=17, minute=43),
+        trigger=CronTrigger(hour=23, minute=58),
         id="daily_auto_skip"
     )
 
@@ -27,6 +28,12 @@ def setup_scheduler() -> AsyncIOScheduler:
         monthly_auto_skip,
         trigger=CronTrigger(day=last_day_of_month(), hour=23, minute=59),
         id="monthly_auto_skip"
+    )
+
+    scheduler.add_job(
+        check_habit_completion,
+        trigger=CronTrigger(hour=17, minute=45),
+        id="check_habit_completion"
     )
 
     return scheduler
