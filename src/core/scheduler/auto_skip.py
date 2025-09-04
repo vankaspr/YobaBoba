@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 from core.middlewares import logger
 from database import SessionLocal
-from database.crud import get_users_with_active_habits, get_user_habits, get_checkin_by_date, get_checkin_in_period
+from database.crud import get_users_with_active_habits, get_user_habits, get_checkin_in_period
 from database.models import Checkins
 
 
