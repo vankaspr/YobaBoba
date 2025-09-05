@@ -13,16 +13,16 @@ async def send_done_congrats(
     user_id = habit.user_id
 
     message_text = (
-        f"🎉 Поздравляем!\n"
+        f"🎉 Поздравляем!\n\n"
         f"Ваша текущая привычка <b>{habit.name}</b> завершена!\n\n"
         f"Выберите дальнейшие действия:\n"
     )
 
     keyboard = InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="Продолжить", callback_data=f"done:continue:{habit.id}")],
-            [InlineKeyboardButton(text="Возобновить", callback_data=f"done:reactivate_habit:{habit.id}")],
-            [InlineKeyboardButton(text="Завершить", callback_data=f"done:delete:{habit.id}")]
+            [InlineKeyboardButton(text="▶️ Продолжить", callback_data=f"done:continue:{habit.id}")],
+            [InlineKeyboardButton(text="♻️ Возобновить", callback_data=f"done:reactivate_habit:{habit.id}")],
+            [InlineKeyboardButton(text="🗑️ Завершить", callback_data=f"done:delete:{habit.id}")]
         ]
     )
 
