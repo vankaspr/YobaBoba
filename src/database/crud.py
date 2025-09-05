@@ -290,9 +290,23 @@ async def activate_habit(
         habit.status = "active"
         habit.completed_at = None
 
+        await session.execute(
+            delete(Checkins)
+            .where(
+                Checkins.habit_id == habit_id,
+                Checkins.date == date.today()
+            )
+        )
+
         if reset_progress:
             habit.current_streak = 0
             habit.longest_streak = 0
+            habit.target_streak = habit.target_streak
+
+        else:
+            habit.target_streak += habit.target_streak
+
+
 
         await session.commit()
         return True
@@ -311,8 +325,20 @@ async def delete_habit_by_id(
     Hard delete habit by ID
     """
     try:
-        stmt = delete(Habits).where(Habits.id == habit_id)
-        result = await session.execute(stmt)
+
+        await session.execute(
+            delete(Checkins)
+            .where(
+                Checkins.habit_id == habit_id
+            )
+        )
+
+        result = await session.execute(
+            delete(Habits)
+            .where(
+                Habits.id == habit_id
+            )
+        )
         await session.commit()
         logger.debug(f"Удалена привычка {habit_id}")
         return result.rowcount > 0
@@ -332,8 +358,20 @@ async def delete_all_habits(
     """
 
     try:
-        stmt = delete(Habits).where(Habits.user_id == user_id)
-        result = await session.execute(stmt)
+        subq = select(Habits.id).where(Habits.user_id == user_id)
+        await session.execute(
+            delete(Checkins)
+            .where(
+                Checkins.habit_id.in_(subq)
+            )
+        )
+        result = await session.execute(
+            delete(Habits)
+            .where(
+                Habits.user_id == user_id
+            )
+        )
+
         await session.commit()
         logger.debug(f"Удалены все привычки для юзера: {user_id}")
         return result.rowcount
