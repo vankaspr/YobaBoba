@@ -66,7 +66,7 @@ def confirm_to_continue() -> InlineKeyboardMarkup:
 def confirm_to_reactive() -> InlineKeyboardMarkup:
     menu = InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="Да, продолжаем!", callback_data="_reactive:yes")]
+            [InlineKeyboardButton(text="Да, возобновляем!", callback_data="_reactive:yes")]
         ]
     )
 
@@ -76,8 +76,8 @@ def confirm_to_reactive() -> InlineKeyboardMarkup:
 def confirm_to_done_delete() -> InlineKeyboardMarkup:
     menu = InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="Да, продолжаем!", callback_data="_delete:yes")]
+            [InlineKeyboardButton(text="Да, удаляем!", callback_data="_delete:yes")]
         ]
     )
 
-    return add_back_to_home_button(menu, "Вернуться в меню привычек", callback_data="menu:habits")
+    return add_back_to_home_button(menu, "↩︎ Вернуться в меню привычек", callback_data="menu:habits")
