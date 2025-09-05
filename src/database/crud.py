@@ -306,8 +306,6 @@ async def activate_habit(
         else:
             habit.target_streak += habit.target_streak
 
-
-
         await session.commit()
         return True
 
@@ -686,4 +684,32 @@ async def get_habits_ready_for_done(
 
     except SQLAlchemyError as e:
         logger.error(f"Error getting habits ready for completion: {e}")
+        return []
+
+
+async def get_reminder_time_for_active_habit(
+        session: AsyncSession,
+        current_time: Optional[time] = None
+) -> List[Habits]:
+    """
+    Gets active habits with reminders for the specified time
+    Returns a list of Habits objects
+    """
+    try:
+        stmt = (select(Habits)
+        .where(
+            and_(
+                Habits.reminder_time.isnot(None),
+                Habits.is_active == True,
+                Habits.status == "active",
+                Habits.reminder_time == current_time
+            )
+        )
+        )
+
+        result = await session.execute(stmt)
+        return result.scalars().all()
+
+    except SQLAlchemyError as e:
+        logger.error(f"Error getting reminder time for active habit: {e}")
         return []
