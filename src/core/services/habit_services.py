@@ -1,4 +1,5 @@
 import re
+from datetime import time
 from typing import Tuple, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -67,7 +68,11 @@ class HabitFieldValidator:
         "ежемесячно": "monthly",
         "🕓 ежедневно": "daily",
         "📅 еженедельно": "weekly",
-        "🌙 ежемесячно": "monthly"
+        "🌙 ежемесячно": "monthly",
+    }
+
+    REMINDING_MAPPING = {
+        "Убрать напоминание 📭": None
     }
 
     @classmethod
@@ -77,7 +82,7 @@ class HabitFieldValidator:
             "description": "Введите описание привычки (коротко, 1–2 предложения).",
             "frequency": "Выберите частоту привычки из предложенных вариантов (daily, weekly, monthly)'.",
             "target_streak": "Введите цель по количеству дней подряд (число).",
-            "reminder_time": "Введите время напоминания в формате HH:MM (например: 08:30).",
+            "reminder_time": "Введите время напоминания в формате HH:MM (например: 08:30) или нажмите 'Убрать напоминание 📭'.",
         }
         return instructions.get(field, "Введите новое значение:\n")
 
@@ -102,6 +107,17 @@ class HabitFieldValidator:
             except ValueError:
                 return False, "Цель должна быть числом."
         elif field == "reminder_time":
+            if value is None:
+                return True, None
+
+            if isinstance(value, time):
+                return True, None
+
+            if isinstance(value, str):
+                lower_value = value.lower()
+                if lower_value in cls.REMINDING_MAPPING:
+                    return True, None
+
             if not re.match(r"^(?:[01]\d|2[0-3]):[0-5]\d$", value):
                 return False, "Неверный формат времени. Используйте HH:MM (00:00–23:59)."
 
@@ -114,3 +130,27 @@ class HabitFieldValidator:
         """
         lower_value = value.lower()
         return cls.FREQUENCY_MAPPING.get(lower_value, lower_value)
+
+    @classmethod
+    def parse_reminder_time(cls, value: str) -> Optional[time]:
+        """
+        Parses reminder time from string or handles special cases.
+        """
+        if value is None:
+            return None
+
+        if isinstance(value, time):
+            return value
+
+        if isinstance(value, str):
+            lower_value = value.lower()
+            if lower_value in cls.REMINDING_MAPPING:
+                return cls.REMINDING_MAPPING[lower_value]
+
+            try:
+                hours, minutes = map(int, value.split(':'))
+                return time(hour=hours, minute=minutes)
+            except (ValueError, AttributeError):
+                return None
+
+        return None

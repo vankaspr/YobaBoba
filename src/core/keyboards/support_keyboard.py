@@ -53,6 +53,18 @@ def yes_or_no_keyboard() -> ReplyKeyboardMarkup:
     return menu
 
 
+def remove_notification_keyboard() -> ReplyKeyboardMarkup:
+    menu = ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text="Убрать напоминание 📭")]
+        ],
+        resize_keyboard=True,
+        one_time_keyboard=True,
+    )
+
+    return menu
+
+
 def confirm_to_continue() -> InlineKeyboardMarkup:
     menu = InlineKeyboardMarkup(
         inline_keyboard=[
