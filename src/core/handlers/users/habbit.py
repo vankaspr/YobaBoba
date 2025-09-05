@@ -19,7 +19,10 @@ from core.keyboards.menu_keyboard import (
     confirm_to_all_delete, confirm_yes_to_add_new_habit,
     delete_zone_keyboard, my_habits_menu)
 
-from core.keyboards.support_keyboard import skip_keyboard, frequency_keyboard, yes_or_no_keyboard
+from core.keyboards.support_keyboard import (skip_keyboard,
+                                             frequency_keyboard,
+                                             yes_or_no_keyboard,
+                                             remove_notification_keyboard)
 from core.middlewares import logger
 
 from aiogram import Router, F
@@ -476,6 +479,15 @@ async def edit_field_handler(
             reply_markup=frequency_keyboard()
         )
 
+    elif field == "reminder_time":
+        await call.message.answer(
+            f"Если вы хотите установить новое время для напоминания,"
+            f" отправьте сообщение в формате HH:MM (08:30)\n\n"
+            f"Если вы хотите убрать напоминание совсем, то нажмите на соответствующую кнопку ⤵︎ ",
+            parse_mode="HTML",
+            reply_markup=remove_notification_keyboard()
+        )
+
     else:
         instruction = HabitFieldValidator.get_instruction(field)
 
@@ -506,6 +518,9 @@ async def process_new_value(
 
     if field == "frequency":
         new_value = HabitFieldValidator.normalize_frequency(new_value)
+
+    elif field == "reminder_time":
+        new_value = HabitFieldValidator.parse_reminder_time(new_value)
 
     is_valid, instruction, error_message = validate_field(field, new_value)
     if not is_valid:
