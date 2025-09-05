@@ -6,6 +6,7 @@ Handler for callback --> /help
 
 from aiogram import Router, F
 from aiogram.filters import CommandStart, Command
+from aiogram.fsm.context import FSMContext
 from aiogram.types import Message, CallbackQuery
 from aiogram.utils import markdown
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -39,18 +40,25 @@ async def handle_start(message: Message, session: AsyncSession):
 
 
 @router.callback_query(F.data == "menu:home")
-async def cmd_back_to_home(call: CallbackQuery):
+async def cmd_back_to_home(
+        call: CallbackQuery,
+        state: FSMContext
+):
     """Return to main menu"""
+    await state.clear()
     await call.answer()
-    await call.message.edit_text(
-        "Вы вернулись в главное меню 🤸🏻:\n", reply_markup=menu_kb(call.from_user.id)
+    await call.message.answer(
+        "Вы вернулись в <b>главное меню</b> 🔙:\n\n",
+        reply_markup=menu_kb(call.from_user.id),
+        parse_mode="HTML"
     )
 
 
 @router.message(Command("help"))
-async def handle_help(message: Message):
+async def handle_help(message: Message, state: FSMContext):
     """Help cmd"""
-    logger.info("Выкатываем список команд")
+    await state.clear()
+
     sms = (
         f"Возможности и опции бота:\n\n"
         f"Команда <b>/support</b> пригодится если вы столкнулись "
@@ -59,14 +67,18 @@ async def handle_help(message: Message):
         f"Команда <b>/add_habit</b> пригодится, когда вы надумаете добавить первую или новую привычку.\n\n"
         f"Команда <b>/my_habits</b> пригодится, если вам нужно посмотреть список ваших активных привычек"
         f"и здесь же вы сможете проставить маркеры на выполнения каждой из них.\n\n"
+        f"Команда <b>/progress</b> пригодиться если вам нужно быстро глянуть свой текущий прогресс.\n\n"
+
     )
     await message.answer(sms, reply_markup=add_only_back_button(), parse_mode="HTML")
 
 
 @router.message(Command("habits"))
 @router.callback_query(F.data == "menu:main_menu")
-async def show_habits_menu(update: Message | CallbackQuery):
+async def show_habits_menu(update: Message | CallbackQuery, state: FSMContext):
     """Show habits main menu"""
+    await state.clear()
+
     if isinstance(update, CallbackQuery):
         await update.answer()
         message = update.message

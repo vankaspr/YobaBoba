@@ -19,7 +19,8 @@ async def show_user_habit_stats(call: CallbackQuery):
     """Show user habits statistic|progress bar"""
     await call.answer()
     await call.message.answer(
-        "Здесь вы можете просматривать ваш прогресс:\n",
+        f"📑 Здесь хранится ваш общий прогресс!\n"
+        f"Нажмите на <b>Мой прогресс</b> и узнайте его:",
         reply_markup=my_progress_keyboard(),
         parse_mode="HTML"
     )

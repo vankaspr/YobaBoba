@@ -6,7 +6,6 @@ from config import admin
 from core.middlewares import logger
 from core.filters import AdminFilter
 from core.services import add_back_to_home_button
-from core.services.const import BACK_TO_HABITS_MENU
 from database.models import Habits
 
 admin_filter = AdminFilter(admin_ids=[admin])
@@ -15,8 +14,8 @@ admin_filter = AdminFilter(admin_ids=[admin])
 def menu_kb(user_id) -> InlineKeyboardMarkup:
     menu = InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="Перейти в меню привычек ->", callback_data="menu:main_menu")],
-            [InlineKeyboardButton(text="ТехПод ⚙️", callback_data="menu:support")],
+            [InlineKeyboardButton(text="🧩 Меню привычек", callback_data="menu:main_menu")],
+            [InlineKeyboardButton(text="⚙️ Тех. Поддержка", callback_data="menu:support")],
         ]
     )
 
@@ -38,7 +37,6 @@ def habits_menu() -> InlineKeyboardMarkup:
         inline_keyboard=[
             [InlineKeyboardButton(text="📬 Привычки", callback_data="menu:habits")],
             [InlineKeyboardButton(text="📈 Прогресс", callback_data="menu:progress")],
-            [InlineKeyboardButton(text="⏰ Напоминания", callback_data="menu:notifications")],
         ]
     )
 
@@ -48,8 +46,8 @@ def habits_menu() -> InlineKeyboardMarkup:
 def my_habits_menu() -> InlineKeyboardMarkup:
     menu = InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="Мои привычки", callback_data="all_my_habits")],
-            [InlineKeyboardButton(text="📍Добавить привычку", callback_data="add_habit")],
+            [InlineKeyboardButton(text="🎀 Мои привычки", callback_data="all_my_habits")],
+            [InlineKeyboardButton(text="📌 Добавить привычку", callback_data="add_habit")],
             [InlineKeyboardButton(text="⚠️ Опасная зона", callback_data="delete_zone")],
         ]
     )

@@ -56,7 +56,16 @@ async def show_user_habits(call: CallbackQuery):
     """Show user habits by user id"""
     await call.answer()
     await call.message.answer(
-        "📑 Ваши привычки:\n",
+        f"📑 Это ваше основное меню!\n\n"
+        f"▶️ В разделе <b>Мои привычки</b> перечень всех ваших текущих привычек. "
+        f"Здесь также есть возможность зарахивировать какую-нибудь привычку, которую вы уже передумали выполнять, "
+        f"а если вдруг мнение измениться, то её всегда можно восстановить!\n\n"
+        f"▶️ В разделе <b>Добавить привычку</b> вы можете начать увлекательное занятие под названием "
+        f"✨ <b>дисциплина</b> ✨, добавляйте новые привычки пользуясь этой кнопкой или командой <b>/add_habit</b>.\n\n"
+        f"▶️ В разделе <b>Опасная зона</b> вы можете удалить сразу все свои привычки, если у вас будет такое настроение.\n"
+        f"Их нельзя будет восстановить, они полностью стираются из нашей базы :).\n\n"
+        f"Начальную инструкцию провёл ваш почтенный слуга,\n"
+        f"<b>Йоба-Боба Бот 🤖</b>",
         reply_markup=my_habits_menu(),
         parse_mode="HTML"
     )
@@ -80,7 +89,7 @@ async def show_habit_settings(call: CallbackQuery):
 async def add_new_habit(call: CallbackQuery):
     await call.answer()
     await call.message.answer(
-        "Хотите добавить новую привычку?",
+        f"Ура! Давайте добавим новую привычку! ⭐\n",
         reply_markup=confirm_yes_to_add_new_habit(),
         parse_mode="HTML"
     )
@@ -121,8 +130,9 @@ async def request_to_add_new_habit(
         message = update
 
     await message.answer(
-        "Отлично! Давайте создадим новую привычку.\n\n"
-        "📝 Введите название привычки:"
+        f"Отлично! ⭐\n\n"
+        f"<b>Ответьте на ряд вопросов, используя текст или клавиатуру.</b>\n\n"
+        f"📝 Введите название привычки:"
     )
 
 
@@ -347,13 +357,13 @@ async def show_all_active_habit(
 
     habits = await get_user_habits(session=session, user_id=user_id, only_active=True)
     if not habits:
-        await message.answer("Активных привычек нет.\n"
+        await message.answer("Активных привычек пока нет 😵\n"
                              "Чтобы создать их выполните /add_habit",
                              reply_markup=BACK_TO_HABITS_MENU)
         return
 
     await message.answer(
-        "Ваши активные привычки:",
+        "📬 Вот перечень ваших текущих активных привычек:\n",
         reply_markup=habits_keyboard(habits)
     )
 
@@ -817,7 +827,7 @@ async def delete_all_habits_handler(
     await state.update_data(user_id=user_id)
 
     text = (
-        f"У вас <b>{len(active_habit)}</b> активных привычек и <b>{len(archive_habit)}</b> архивных\n\n"
+        f"У вас 🟢: <b>{len(active_habit)}</b> активных привычек и ⚪: <b>{len(archive_habit)}</b> архивных\n\n"
         f"Вы уверены, что хотите удалить все свои привычки?\n"
         f"Их нельзя будет восстановить."
     )

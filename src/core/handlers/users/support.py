@@ -10,6 +10,7 @@ from aiogram.fsm.state import StatesGroup, State
 from aiogram.types import Message, CallbackQuery
 
 from core.filters import BannedUserFilter
+from core.middlewares import logger
 from core.services import process_support_message, add_only_back_button
 
 support_router = Router()
@@ -24,9 +25,12 @@ class SupportForm(StatesGroup):
 @support_router.message(F.text.lower() == "/support")
 @support_router.callback_query(F.data == "menu:support")
 async def cmd_process_support_request(
-    event: Union[Message, CallbackQuery], state: FSMContext
+        event: Union[Message, CallbackQuery], state: FSMContext
 ):
     """Handle /support command"""
+
+    await state.clear()
+
     if isinstance(event, CallbackQuery):
         await event.answer()
         message = event.message
@@ -44,8 +48,13 @@ async def cmd_process_support_request(
 
 @support_router.message(F.text, SupportForm.waiting_for_issue)
 async def process_support(
-    message: Message,
-    state: FSMContext,
+        message: Message,
+        state: FSMContext,
 ):
-    await process_support_message(message)
-    await state.clear()
+    try:
+        await process_support_message(message)
+    except Exception as e:
+        await message.answer("Произошла ошибка, попробуйте позже!")
+        logger.error(f"Ошибка поддержки: {e}")
+    finally:
+        await state.clear()
