@@ -20,19 +20,19 @@ def setup_scheduler() -> AsyncIOScheduler:
 
     scheduler.add_job(
         weekly_auto_skip,
-        trigger=CronTrigger(day_of_week="6", hour=23, minute=59),
+        trigger=CronTrigger(day_of_week="6", hour=23, minute=58),
         id="weekly_auto_skip"
     )
 
     scheduler.add_job(
         monthly_auto_skip,
-        trigger=CronTrigger(day=last_day_of_month(), hour=23, minute=59),
+        trigger=CronTrigger(day=last_day_of_month(), hour=23, minute=58),
         id="monthly_auto_skip"
     )
 
     scheduler.add_job(
         check_habit_completion,
-        trigger=CronTrigger(hour=17, minute=45),
+        trigger=CronTrigger(hour=23, minute=59),
         id="check_habit_completion"
     )
 
