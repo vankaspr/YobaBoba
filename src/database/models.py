@@ -51,6 +51,7 @@ class Habits(Base):
     longest_streak = Column(Integer)
     creation_date = Column(DateTime(timezone=True))
     reminder_time = Column(Time, nullable=True)
+    timezone = Column(String(50), nullable=True)
     is_active = Column(Boolean)
 
     status = Column(String(20), server_default="active", default="active")
