@@ -95,17 +95,25 @@ class HabitFieldValidator:
         if field == "name":
             if not value.strip():
                 return False, "Название не может быть пустым."
+
         elif field == "frequency":
             lower_value = value.lower()
             if (lower_value not in cls.FREQUENCY_MAPPING.keys() and
                     lower_value not in ("daily", "weekly", "monthly")):
                 return False, "Пожалуйста, выберите вариант из клавиатуры ниже."
+
         elif field == "target_streak":
+            if not isinstance(value, str) or not value.strip().isdigit():
+                return False, "Цель должна быть числом (только цифры)"
             try:
-                if int(value) <= 0:
-                    return False, "Цель должна быть положительным числом."
+                target = int(value.strip())
+
+                if target <= 0:
+                    return False, None
+
             except ValueError:
                 return False, "Цель должна быть числом."
+
         elif field == "reminder_time":
             if value is None:
                 return True, None
