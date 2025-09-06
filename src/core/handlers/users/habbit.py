@@ -19,10 +19,11 @@ from core.keyboards.menu_keyboard import (
     confirm_to_all_delete, confirm_yes_to_add_new_habit,
     delete_zone_keyboard, my_habits_menu)
 
-from core.keyboards.support_keyboard import (skip_keyboard,
-                                             frequency_keyboard,
+from core.keyboards.support_keyboard import (frequency_keyboard,
                                              yes_or_no_keyboard,
-                                             remove_notification_keyboard)
+                                             remove_notification_keyboard,
+                                             skip_or_paste_keyboard, skip_keyboard, timezone_options_keyboard,
+                                             request_location_keyboard)
 from core.middlewares import logger
 
 from aiogram import Router, F
@@ -34,6 +35,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.filters import BannedUserFilter
 from core.services.const import BACK_TO_HABITS_MENU
+from core.services.get_timezone import get_timezone_by_coordinates
 from core.services.habit_services import process_checkin, HabitFieldValidator
 
 from core.utilities.habit_utils import get_habit_with_validation, generate_habit_text, validate_field
@@ -102,6 +104,12 @@ class HabitStates(StatesGroup):
     waiting_for_frequency = State()
     waiting_for_target_streak = State()
     waiting_for_reminder_time = State()
+
+    waiting_for_timezone_method = State()
+    waiting_for_location = State()
+    waiting_for_timezone_input = State()
+    waiting_for_reminder_time_input = State()
+
     waiting_for_confirmation = State()
     waiting_new_value = State()
     waiting_for_confirm_to_soft_delete = State()
@@ -233,10 +241,9 @@ async def process_target_streak(
     await state.set_state(HabitStates.waiting_for_reminder_time)
 
     await message.answer(
-        "⏰ Хотите установить время напоминания?\n\n"
-        "Введите время в формате ЧЧ:ММ (например, 09:00)\n"
-        "Или отправьте 'Пропустить' чтобы не устанавливать напоминание",
-        reply_markup=skip_keyboard()
+        f"⏰ Хотите установить напоминания?\n\n"
+        f"Используйте клавиатуру для дальнейших действий:",
+        reply_markup=skip_or_paste_keyboard()
     )
 
 
@@ -252,18 +259,161 @@ async def process_habit_reminder_time(
     user_input = message.text.strip().lower()
 
     if user_input == "пропустить":
-        reminder_time = None
+        await state.update_data(reminder_time=None, timezone=None)
+        await show_habit_confirmation(message, state)
+
+    elif user_input == "⏰ установить время":
+        await state.set_state(HabitStates.waiting_for_timezone_method)
+        await message.answer(
+            f"Чтобы напоминание приходили в ваше локальное время, нам нужно "
+            f"уточнить ваш часовой пояс:",
+            reply_markup=timezone_options_keyboard()
+        )
+
+
+@habit_router.message(HabitStates.waiting_for_timezone_method)
+async def process_user_timezone(
+        message: Message,
+        state: FSMContext,
+):
+    """
+    Processing the selection of the time zone determination method
+    """
+    user_input = message.text.strip().lower()
+
+    if user_input == "📍 определить автоматически":
+        await state.set_state(HabitStates.waiting_for_location)
+        await message.answer(
+            "📍 Отлично! Просто отправьте свою геолокацию через Telegram\n\n"
+            "Нажмите на скрепку 📎 рядом с полем ввода и выберите \"Location\"\n"
+            "Или используйте меню → Отправить → Геолокация\n\n",
+            reply_markup=request_location_keyboard()
+        )
+
+    elif user_input == "⌨️ ввести вручную":
+        await state.set_state(HabitStates.waiting_for_timezone_input)
+        await message.answer(
+            "🌍 Введите ваш часовой пояс\n\n"
+            "Примеры:\n"
+            "• Europe/Moscow\n"
+            "• America/New_York\n"
+            "• Asia/Tokyo\n\n"
+        )
+
+
+@habit_router.message(HabitStates.waiting_for_location, F.location)
+async def process_to_timezone(
+        message: Message,
+        state: FSMContext
+):
+    """
+    Processing of the received geolocation
+    """
+    location = message.location
+    latitude = location.latitude
+    longitude = location.longitude
+
+    try:
+        timezone_name = await get_timezone_by_coordinates(latitude, longitude)
+
+        if timezone_name:
+            await state.update_data(timezone=timezone_name)
+            await message.answer(
+                f"📍 Отлично! Определен ваш часовой пояс: <b>{timezone_name}</b>\n\n"
+                "Это верно? Если да, отправьте 'Да'. Если нет, введите пояс вручную.",
+                parse_mode="HTML",
+                reply_markup=yes_or_no_keyboard()
+            )
+            await state.set_state(HabitStates.waiting_for_timezone_input)
+        else:
+            raise Exception("Не удалось определить часовой пояс")
+
+    except Exception as e:
+        logger.error(f"Ошибка определения часового пояса: {e}")
+        await message.answer(
+            "❌ Не удалось определить часовой пояс по геолокации.\n"
+            "Пожалуйста, введите его вручную:",
+        )
+        await state.set_state(HabitStates.waiting_for_timezone_input)
+
+
+@habit_router.message(HabitStates.waiting_for_timezone_input)
+async def process_to_set_time_reminder(
+        message: Message,
+        state: FSMContext
+):
+    """
+    Time zone input/confirmation processing
+    """
+    user_input = message.text.strip()
+
+    if user_input.lower() in ["✅ да", "да"]:
+        await state.set_state(HabitStates.waiting_for_reminder_time_input)
+        await message.answer(
+            "⏰ Теперь введите время напоминания в формате ЧЧ:ММ\n\n"
+            "Например: 09:00 или 21:30",
+        )
+
+    elif user_input.lower() in ["❌ нет", "нет"]:
+        await message.answer(
+            "🌍 Введите ваш часовой пояс вручную:\n\n"
+            "Примеры:\n"
+            "• Europe/Moscow\n"
+            "• America/New_York\n"
+            "• Asia/Tokyo"
+        )
+
     else:
-        is_valid, instruction, error = validate_field("reminder_time", message.text)
-        if not is_valid:
-            await message.answer(f"⚠️ {error}\n{instruction}")
-            return
+        try:
+            from zoneinfo import ZoneInfo
+            ZoneInfo(user_input)
 
-        hours, minutes = map(int, message.text.split(':'))
-        reminder_time = time(hours, minutes)
+            await state.update_data(timezone=user_input)
+            await state.set_state(HabitStates.waiting_for_reminder_time_input)
+            await message.answer(
+                f"✅ Часовой пояс установлен: {user_input}\n\n"
+                "⏰ Теперь введите время напоминания в формате ЧЧ:ММ\n\n"
+                "Например: 09:00 или 21:30",
+            )
 
+        except Exception as e:
+            logger.error(f"Error timezone: {e}")
+            await message.answer(
+                f"❌ Неверный часовой пояс: {user_input}\n\n"
+                "Пожалуйста, введите правильное название:\n"
+                "• Europe/Moscow\n• America/New_York\n• Asia/Tokyo",
+            )
+
+
+@habit_router.message(HabitStates.waiting_for_reminder_time_input)
+async def process_reminder_time_input(
+        message: Message,
+        state: FSMContext,
+):
+    """
+    Processing of reminder time entry
+    """
+    user_input = message.text.strip().lower()
+
+    is_valid, instruction, error = validate_field("reminder_time", user_input)
+    if not is_valid:
+        await message.answer(f"⚠️ {error}\n{instruction}")
+        return
+
+    hours, minutes = map(int, user_input.split(":"))
+    reminder_time = time(hours, minutes)
     await state.update_data(reminder_time=reminder_time)
 
+    await show_habit_confirmation(message, state)
+
+
+async def show_habit_confirmation(
+        message: Message,
+        state: FSMContext
+):
+    """
+    Show confirmation with habit data
+    """
     data = await state.get_data()
 
     confirmation_text = (
@@ -271,8 +421,9 @@ async def process_habit_reminder_time(
         f"📝 Название: {data['name']}\n"
         f"📋 Описание: {data.get('description') or 'не указано'}\n"
         f"🔄 Частота: {data['frequency']}\n"
-        f"🎯 Целевой стрик: {data['target_streak']} дней\n"
-        f"⏰ Напоминание: {data['reminder_time'] or 'не установлено'}\n\n"
+        f"🎯 Целевой стрик: {data['target_streak']} д.\n"
+        f"⏰ Напоминание: {data['reminder_time'] or 'не установлено'}\n"
+        f"🌍 Часовой пояс: {data.get('timezone') or 'не указан'}\n\n"
         "Всё верно? Отправьте 'да' для подтверждения или 'нет' для отмены:"
     )
 
@@ -302,7 +453,8 @@ async def process_confirmation(
             description=data.get("description"),
             frequency=data["frequency"],
             target_streak=data["target_streak"],
-            reminder_time=data.get("reminder_time")
+            reminder_time=data.get("reminder_time"),
+            timezone_name=data.get("timezone"),
         )
 
         if habit:
@@ -311,7 +463,7 @@ async def process_confirmation(
                 "✅ Привычка успешно создана!\n\n"
                 f"📝 {habit.name}\n"
                 f"🔄 Выполнять: {habit.frequency}\n"
-                f"🎯 Цель: {habit.target_streak} дней подряд\n\n"
+                f"🎯 Цель: {habit.target_streak} д. подряд\n\n"
                 "Теперь можно отмечать выполнение каждый день! 💪",
                 reply_markup=BACK_TO_HABITS_MENU
             )
@@ -324,6 +476,7 @@ async def process_confirmation(
             )
             await state.clear()
 
+
     elif response in ["нет", "no", "❌ нет", "отменить"]:
         logger.info("Создание привычки отменено")
         await message.answer(
@@ -332,7 +485,6 @@ async def process_confirmation(
             reply_markup=BACK_TO_HABITS_MENU,
         )
         await state.clear()
-
 
 
 # ------------------- SHOW ALL MY ACTIVE HABIT ----------------------------------
