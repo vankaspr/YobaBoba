@@ -1,9 +1,23 @@
-version: '3.8'
-
 services:
+  bot:
+    build: .
+    container_name: yoba_boba_tg_bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./data/logs:/app/data/logs
+    depends_on:
+      pg:
+        condition: service_healthy
+    command: >
+      sh -c "alembic upgrade head && python -m src.main"
+
   pg:
     image: postgres
     container_name: yoba_postgres
+    env_file:
+      - .env
     environment:
       POSTGRES_DB: yoba_bot
       POSTGRES_USER: yoba
@@ -12,6 +26,12 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yoba -d yoba_bot"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
 volumes:
   postgres_data:
