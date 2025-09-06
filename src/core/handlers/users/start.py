@@ -27,13 +27,22 @@ router.callback_query.filter(BannedUserFilter())
 async def handle_start(message: Message, session: AsyncSession):
     """Main menu"""
     user = await get_or_create_user(session, message.from_user)
-    url = "https://i.pinimg.com/736x/28/38/ad/2838ad4b7cc4b7041132844877f38d3c.jpg"
-    text = (f"Привет {markdown.hide_link(url)} <b>{message.from_user.full_name}!</b>\n"
-            f"Я Йоба Бот, пока ничего не умеющий -_-")
+    url = "https://i.pinimg.com/736x/a5/06/00/a506000fd2f6d066d2bf42d54699d694.jpg"
+
+    welcome_text = (
+        f"💌 Добро пожаловать в гости к <b>Йоба-Боба</b>!\n\n"
+        f"Это Бот для создания и отслеживания своих привычек, "
+        f"за ручку вести не буду, но кое-чем да помогу в становлении "
+        f"лучшей версии себя 🌪️<b>кхем-кхем</b>🌪️\n\n"
+        f"Итак, мой дорогой приятель, <b>{message.from_user.full_name}</b>... "
+        f"Предлагаю начать изучение способностей Йоба с раздела <b>Меню привычек</b> "
+        f"или дернуть за ручку <b>/help</b>.\n\n"
+        f"Веселись и балуйся (опционально)! {markdown.hide_link(url)}"
+    )
 
     logger.debug(f"Пользователь {user.username or user.id} добавлен в базу данных.")
     await message.answer(
-        text,
+        welcome_text,
         reply_markup=menu_kb(message.from_user.id),
         parse_mode="HTML"
     )

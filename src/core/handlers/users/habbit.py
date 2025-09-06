@@ -58,7 +58,7 @@ async def show_user_habits(call: CallbackQuery):
     await call.message.answer(
         f"📑 Это ваше основное меню!\n\n"
         f"▶️ В разделе <b>Мои привычки</b> перечень всех ваших текущих привычек. "
-        f"Здесь также есть возможность зарахивировать какую-нибудь привычку, которую вы уже передумали выполнять, "
+        f"Здесь также есть возможность добавить в <i>архив</i> какую-нибудь привычку, которую вы уже передумали выполнять, "
         f"а если вдруг мнение измениться, то её всегда можно восстановить!\n\n"
         f"▶️ В разделе <b>Добавить привычку</b> вы можете начать увлекательное занятие под названием "
         f"✨ <b>дисциплина</b> ✨, добавляйте новые привычки пользуясь этой кнопкой или командой <b>/add_habit</b>.\n\n"
@@ -221,12 +221,13 @@ async def process_target_streak(
     """
     Processing of the target streak
     """
-    target_streak = int(message.text)
 
     is_valid, instruction, error = validate_field("target_streak", message.text)
     if not is_valid:
         await message.answer(f"⚠️ {error}\n{instruction}")
         return
+
+    target_streak = int(message.text)
 
     await state.update_data(target_streak=target_streak)
     await state.set_state(HabitStates.waiting_for_reminder_time)
@@ -531,6 +532,9 @@ async def process_new_value(
 
     elif field == "reminder_time":
         new_value = HabitFieldValidator.parse_reminder_time(new_value)
+
+    elif field == "target_streak" and isinstance(new_value, str):
+        new_value = int(new_value)
 
     is_valid, instruction, error_message = validate_field(field, new_value)
     if not is_valid:
