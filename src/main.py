@@ -41,11 +41,11 @@ async def main():
 
     dp.include_router(router=router)
     dp.include_router(router=support_router)
-    dp.include_router(router=admin_router)
-    dp.include_router(router=auxiliary_router)
     dp.include_router(router=habit_router)
     dp.include_router(router=progress_router)
     dp.include_router(router=done_router)
+    dp.include_router(router=admin_router)
+    dp.include_router(router=auxiliary_router)
 
 
     await set_commands()

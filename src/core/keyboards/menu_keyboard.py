@@ -8,16 +8,18 @@ from core.filters import AdminFilter
 from core.services import add_back_to_home_button
 from database.models import Habits
 
-admin_filter = AdminFilter(admin_ids=[admin])
 
 
 def menu_kb(user_id) -> InlineKeyboardMarkup:
+
     menu = InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="🧩 Меню привычек", callback_data="menu:main_menu")],
             [InlineKeyboardButton(text="⚙️ Тех. Поддержка", callback_data="menu:support")],
         ]
     )
+
+    admin_filter = AdminFilter(admin_ids=[admin])
 
     if admin_filter.check_user_id(user_id):
         logger.info(f"Батя в здании, допаем красную кнопку.")
