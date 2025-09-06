@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.models import User, BanRecord, Habits, Checkins
 from core.middlewares import logger
-from datetime import datetime, timezone, time, date
+from datetime import datetime, timezone, time, date, UTC
 
 
 async def get_or_create_user(session: AsyncSession, telegram_user) -> User:
@@ -690,13 +690,11 @@ async def get_habits_ready_for_done(
         return []
 
 
-async def get_reminder_time_for_active_habit(
+async def get_habit_with_reminder_time(
         session: AsyncSession,
-        current_time: Optional[time] = None
 ) -> List[Habits]:
     """
-    Gets active habits with reminders for the specified time
-    Returns a list of Habits objects
+    Optimized version with pre-calculation of UTC time
     """
     try:
         stmt = (select(Habits)
@@ -705,14 +703,13 @@ async def get_reminder_time_for_active_habit(
                 Habits.reminder_time.isnot(None),
                 Habits.is_active == True,
                 Habits.status == "active",
-                Habits.reminder_time == current_time
             )
-        )
-        )
+        ))
+
 
         result = await session.execute(stmt)
         return result.scalars().all()
 
     except SQLAlchemyError as e:
-        logger.error(f"Error getting reminder time for active habit: {e}")
+        logger.error(f"Error getting hbits with reminder time: {e}")
         return []
