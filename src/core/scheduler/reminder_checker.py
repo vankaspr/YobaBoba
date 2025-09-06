@@ -10,7 +10,7 @@ from database.crud import get_habit_with_reminder_time
 async def check_and_send_reminders():
     try:
         current_utc_time = datetime.now(timezone.utc).replace(second=0, microsecond=0)
-        logger.debug(f"Checking reminders for time: {current_utc_time}")
+        logger.info(f"Checking reminders for time: {current_utc_time}")
 
         async with SessionLocal() as session:
             habits = await get_habit_with_reminder_time(session=session)
@@ -25,7 +25,7 @@ async def check_and_send_reminders():
             for habit in habits_to_remind:
                 await send_reminder(habit)
 
-        logger.debug(f"Sent reminders")
+        logger.info(f"Sent reminders")
 
     except Exception as e:
         logger.error(f"Error sending or checking reminders: {e}")

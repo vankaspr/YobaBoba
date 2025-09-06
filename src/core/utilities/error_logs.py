@@ -4,6 +4,23 @@ import aiofiles
 from core.middlewares import logger
 
 
+def get_log_file_path() -> Path:
+    """Returns the correct log file path for both local and Docker environments"""
+    # Пробуем несколько возможных путей
+    possible_paths = [
+        Path("/app/data/logs/bot.log"),  # Docker путь
+        Path("data/logs/bot.log"),  # Локальный путь
+        Path(__file__).parent.parent.parent / "data" / "logs" / "bot.log"  # Relative from src
+    ]
+
+    for path in possible_paths:
+        if path.exists():
+            return path
+
+    # Если файл не найден, возвращаем путь по умолчанию для Docker
+    return Path("/app/data/logs/bot.log")
+
+
 def get_filtered_logs(logs: list[str]) -> list[str]:
     """Returns only logs with levels ERROR, WARNING or DEBUG."""
     filtered_logs = []
@@ -20,7 +37,10 @@ async def read_log_file(file_path: Path) -> list[str]:
     """Reads log file"""
     try:
         if not file_path.exists():
-            logger.error("Путь до файла с логами не найден или не существует")
+            logger.error(f"Log file not found: {file_path}")
+            file_path.parent.mkdir(parents=True, exist_ok=True)
+            async with aiofiles.open(file_path, "w") as f:
+                await f.write("")
             return []
 
         async with aiofiles.open(file_path, "r", encoding="utf-8") as f:
@@ -28,6 +48,7 @@ async def read_log_file(file_path: Path) -> list[str]:
             return logs
 
     except Exception as e:
+        logger.error(f"Error reading log file: {e}")
         return []
 
 
@@ -42,6 +63,7 @@ def get_last_filtered_line(logs: list[str], count: int = 10) -> str | None:
 
 async def get_error_logs() -> str:
     """Main point to get error logs"""
-    log_file = Path("data/logs/bot.log")
+    log_file = get_log_file_path()
+    logger.debug(f"Reading logs from: {log_file}")
     logs = await read_log_file(log_file)
     return get_last_filtered_line(logs)
