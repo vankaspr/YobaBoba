@@ -16,6 +16,40 @@ def support_kb():
     return add_back_to_home_button(menu)
 
 
+def skip_or_paste_keyboard() -> ReplyKeyboardMarkup:
+    menu = ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text="⏰ Установить время")],
+            [KeyboardButton(text="Пропустить")]
+        ],
+        resize_keyboard=True,
+        one_time_keyboard=True
+    )
+    return menu
+
+
+def timezone_options_keyboard() -> ReplyKeyboardMarkup:
+    menu = ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text="📍 Определить автоматически")],
+            [KeyboardButton(text="⌨️ Ввести вручную")],
+        ],
+        resize_keyboard=True,
+        one_time_keyboard=True
+    )
+    return menu
+
+
+def request_location_keyboard():
+    return ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text="📍 Отправить местоположение", request_location=True)],
+        ],
+        resize_keyboard=True,
+        one_time_keyboard=True
+    )
+
+
 def skip_keyboard() -> ReplyKeyboardMarkup:
     menu = ReplyKeyboardMarkup(
         keyboard=[
