@@ -1,4 +1,9 @@
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, ReplyKeyboardMarkup, KeyboardButton
+from aiogram.types import (
+    InlineKeyboardMarkup,
+    InlineKeyboardButton,
+    ReplyKeyboardMarkup,
+    KeyboardButton,
+)
 
 from core.services import add_back_to_home_button
 
@@ -20,10 +25,10 @@ def skip_or_paste_keyboard() -> ReplyKeyboardMarkup:
     menu = ReplyKeyboardMarkup(
         keyboard=[
             [KeyboardButton(text="⏰ Установить время")],
-            [KeyboardButton(text="Пропустить")]
+            [KeyboardButton(text="Пропустить")],
         ],
         resize_keyboard=True,
-        one_time_keyboard=True
+        one_time_keyboard=True,
     )
     return menu
 
@@ -35,7 +40,7 @@ def timezone_options_keyboard() -> ReplyKeyboardMarkup:
             [KeyboardButton(text="⌨️ Ввести вручную")],
         ],
         resize_keyboard=True,
-        one_time_keyboard=True
+        one_time_keyboard=True,
     )
     return menu
 
@@ -46,17 +51,15 @@ def request_location_keyboard():
             [KeyboardButton(text="📍 Отправить местоположение", request_location=True)],
         ],
         resize_keyboard=True,
-        one_time_keyboard=True
+        one_time_keyboard=True,
     )
 
 
 def skip_keyboard() -> ReplyKeyboardMarkup:
     menu = ReplyKeyboardMarkup(
-        keyboard=[
-            [KeyboardButton(text="Пропустить")]
-        ],
+        keyboard=[[KeyboardButton(text="Пропустить")]],
         resize_keyboard=True,
-        one_time_keyboard=True
+        one_time_keyboard=True,
     )
     return menu
 
@@ -70,7 +73,7 @@ def frequency_keyboard() -> ReplyKeyboardMarkup:
         ],
         resize_keyboard=True,
         one_time_keyboard=True,
-        input_field_placeholder="Выберите частоту 👇"
+        input_field_placeholder="Выберите частоту 👇",
     )
     return menu
 
@@ -82,16 +85,14 @@ def yes_or_no_keyboard() -> ReplyKeyboardMarkup:
             [KeyboardButton(text="❌ Нет")],
         ],
         resize_keyboard=True,
-        one_time_keyboard=True
+        one_time_keyboard=True,
     )
     return menu
 
 
 def remove_notification_keyboard() -> ReplyKeyboardMarkup:
     menu = ReplyKeyboardMarkup(
-        keyboard=[
-            [KeyboardButton(text="Убрать напоминание 📭")]
-        ],
+        keyboard=[[KeyboardButton(text="Убрать напоминание 📭")]],
         resize_keyboard=True,
         one_time_keyboard=True,
     )
@@ -102,21 +103,33 @@ def remove_notification_keyboard() -> ReplyKeyboardMarkup:
 def confirm_to_continue() -> InlineKeyboardMarkup:
     menu = InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="Да, продолжаем!", callback_data="_continue:yes")]
+            [
+                InlineKeyboardButton(
+                    text="Да, продолжаем!", callback_data="_continue:yes"
+                )
+            ]
         ]
     )
 
-    return add_back_to_home_button(menu, "Вернуться в меню привычек", callback_data="menu:habits")
+    return add_back_to_home_button(
+        menu, "Вернуться в меню привычек", callback_data="menu:habits"
+    )
 
 
 def confirm_to_reactive() -> InlineKeyboardMarkup:
     menu = InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="Да, возобновляем!", callback_data="_reactive:yes")]
+            [
+                InlineKeyboardButton(
+                    text="Да, возобновляем!", callback_data="_reactive:yes"
+                )
+            ]
         ]
     )
 
-    return add_back_to_home_button(menu, "Вернуться в меню привычек", callback_data="menu:habits")
+    return add_back_to_home_button(
+        menu, "Вернуться в меню привычек", callback_data="menu:habits"
+    )
 
 
 def confirm_to_done_delete() -> InlineKeyboardMarkup:
@@ -126,4 +139,6 @@ def confirm_to_done_delete() -> InlineKeyboardMarkup:
         ]
     )
 
-    return add_back_to_home_button(menu, "↩︎ Вернуться в меню привычек", callback_data="menu:habits")
+    return add_back_to_home_button(
+        menu, "↩︎ Вернуться в меню привычек", callback_data="menu:habits"
+    )

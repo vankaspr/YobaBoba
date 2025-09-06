@@ -28,7 +28,6 @@ class LoggingSettings:
         if log_file is None:
             log_file = str(LOG_DIR / "bot.log")
 
-
         os.makedirs(LOG_DIR, exist_ok=True)
 
         self.logger = logging.getLogger(name)
@@ -38,8 +37,6 @@ class LoggingSettings:
             fmt=fmt,
             datefmt=datefmt,
         )
-
-
 
         if colorlog:
             self._console_formatter = colorlog.ColoredFormatter(

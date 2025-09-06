@@ -9,9 +9,9 @@ from database.models import Habits
 
 
 def get_progress_bar(
-        done: int,
-        total: int,
-        length: int = 10,
+    done: int,
+    total: int,
+    length: int = 10,
 ):
     """Progress bar for habit"""
     if total == 0:
@@ -36,8 +36,7 @@ def generate_habit_text(habit: Habits, full: bool = True) -> str:
 
 
 async def get_habit_with_validation(
-        session: AsyncSession,
-        habit_id: int
+    session: AsyncSession, habit_id: int
 ) -> Habits | None:
     """Get habit by ID with validation"""
     habit = await get_habit_by_id(session=session, habit_id=habit_id)
@@ -47,10 +46,7 @@ async def get_habit_with_validation(
     return habit
 
 
-def validate_field(
-        field: str,
-        value: str
-) -> Tuple[bool, str, str]:
+def validate_field(field: str, value: str) -> Tuple[bool, str, str]:
     """
     Universal function for validating the habit field
     """

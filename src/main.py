@@ -5,11 +5,13 @@ from pathlib import Path
 from core.scheduler.setup import setup_scheduler
 from database import engine, Base
 from core.handlers.admin import admin_router, auxiliary_router
-from core.handlers.users import (router,
-                                 support_router,
-                                 habit_router,
-                                 progress_router,
-                                 done_router)
+from core.handlers.users import (
+    router,
+    support_router,
+    habit_router,
+    progress_router,
+    done_router,
+)
 from core.middlewares.ban import BanMiddleware
 
 from settings import dp, bot
@@ -25,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 async def init_database():
     try:
         async with engine.begin() as conn:
-            #await conn.run_sync(Base.metadata.drop_all)
+            # await conn.run_sync(Base.metadata.drop_all)
             await conn.run_sync(Base.metadata.create_all)
         logger.info("✅ Таблицы БД успешно созданы/проверены")
     except Exception as e:
@@ -46,7 +48,6 @@ async def main():
     dp.include_router(router=done_router)
     dp.include_router(router=admin_router)
     dp.include_router(router=auxiliary_router)
-
 
     await set_commands()
     await bot.delete_webhook(drop_pending_updates=True)

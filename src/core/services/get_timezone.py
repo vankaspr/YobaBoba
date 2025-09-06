@@ -4,8 +4,8 @@ from core.middlewares import logger
 
 
 async def get_timezone_by_coordinates(
-        latitude: float,
-        longitude: float,
+    latitude: float,
+    longitude: float,
 ) -> str:
     """
     Time zone determination by coordinates (offline)

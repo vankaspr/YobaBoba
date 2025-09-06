@@ -1,7 +1,11 @@
 from datetime import date, timedelta
 from core.middlewares import logger
 from database import SessionLocal
-from database.crud import get_users_with_active_habits, get_user_habits, get_checkin_in_period
+from database.crud import (
+    get_users_with_active_habits,
+    get_user_habits,
+    get_checkin_in_period,
+)
 from database.models import Checkins
 
 
@@ -17,9 +21,7 @@ async def daily_auto_skip():
 
             for user in users:
                 habits = await get_user_habits(
-                    session=session,
-                    user_id=user.id,
-                    only_active=True
+                    session=session, user_id=user.id, only_active=True
                 )
 
                 for habit in habits:
@@ -30,7 +32,7 @@ async def daily_auto_skip():
                         session=session,
                         habit_id=habit.id,
                         start_date=today,
-                        end_date=today
+                        end_date=today,
                     )
 
                     if not has_checkin_this_week:
@@ -64,9 +66,7 @@ async def weekly_auto_skip():
 
             for user in users:
                 habits = await get_user_habits(
-                    session=session,
-                    user_id=user.id,
-                    only_active=True
+                    session=session, user_id=user.id, only_active=True
                 )
 
                 for habit in habits:
@@ -77,7 +77,7 @@ async def weekly_auto_skip():
                         session=session,
                         habit_id=habit.id,
                         start_date=week_start,
-                        end_date=today
+                        end_date=today,
                     )
 
                     if not has_checkin_this_week:
@@ -111,9 +111,7 @@ async def monthly_auto_skip():
 
             for user in users:
                 habits = await get_user_habits(
-                    session=session,
-                    user_id=user.id,
-                    only_active=True
+                    session=session, user_id=user.id, only_active=True
                 )
 
                 for habit in habits:
@@ -124,7 +122,7 @@ async def monthly_auto_skip():
                         session=session,
                         habit_id=habit.id,
                         start_date=month_start,
-                        end_date=today
+                        end_date=today,
                     )
 
                     if not has_checkin_this_week:

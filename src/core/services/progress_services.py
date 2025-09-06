@@ -2,10 +2,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from database.crud import get_user_habits, get_today_checkins
 
 
-async def generate_user_progress_report(
-        session: AsyncSession,
-        user_id: int
-) -> str:
+async def generate_user_progress_report(session: AsyncSession, user_id: int) -> str:
     """
     Generates an overall report of the user's progress (only active habits)
     """
@@ -15,14 +12,15 @@ async def generate_user_progress_report(
     today_checkins = await get_today_checkins(session=session, user_id=user_id)
     completed_today = len(today_checkins)
 
-
     total_streak = sum(habit.current_streak for habit in habits)
     total_target = sum(habit.target_streak for habit in habits)
 
     progress_percentage = (total_streak / total_target * 100) if total_target > 0 else 0
 
     longest_streak = max([habit.longest_streak for habit in habits] or [0])
-    powerful_habit = max(habits, key=lambda x: x.current_streak).name if habits else "Нет"
+    powerful_habit = (
+        max(habits, key=lambda x: x.current_streak).name if habits else "Нет"
+    )
 
     text = (
         f"📊<b>Ваш текущий прогресс:</b>\n\n"
@@ -35,4 +33,3 @@ async def generate_user_progress_report(
     )
 
     return text
-

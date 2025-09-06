@@ -42,24 +42,19 @@ async def handle_start(message: Message, session: AsyncSession):
 
     logger.debug(f"Пользователь {user.username or user.id} добавлен в базу данных.")
     await message.answer(
-        welcome_text,
-        reply_markup=menu_kb(message.from_user.id),
-        parse_mode="HTML"
+        welcome_text, reply_markup=menu_kb(message.from_user.id), parse_mode="HTML"
     )
 
 
 @router.callback_query(F.data == "menu:home")
-async def cmd_back_to_home(
-        call: CallbackQuery,
-        state: FSMContext
-):
+async def cmd_back_to_home(call: CallbackQuery, state: FSMContext):
     """Return to main menu"""
     await state.clear()
     await call.answer()
     await call.message.answer(
         "Вы вернулись в <b>главное меню</b> 🔙:\n\n",
         reply_markup=menu_kb(call.from_user.id),
-        parse_mode="HTML"
+        parse_mode="HTML",
     )
 
 
@@ -77,7 +72,6 @@ async def handle_help(message: Message, state: FSMContext):
         f"Команда <b>/my_habits</b> пригодится, если вам нужно посмотреть список ваших активных привычек"
         f"и здесь же вы сможете проставить маркеры на выполнения каждой из них.\n\n"
         f"Команда <b>/progress</b> пригодиться если вам нужно быстро глянуть свой текущий прогресс.\n\n"
-
     )
     await message.answer(sms, reply_markup=add_only_back_button(), parse_mode="HTML")
 
@@ -101,5 +95,5 @@ async def show_habits_menu(update: Message | CallbackQuery, state: FSMContext):
         f"А также отслеживать ваш <b>прогресс</b> и получать <b>напоминания</b>.\n\n"
         f"Приятного пользования <b>o( ❛ᴗ❛ )o</b>!",
         reply_markup=habits_menu(),
-        parse_mode="HTML"
+        parse_mode="HTML",
     )

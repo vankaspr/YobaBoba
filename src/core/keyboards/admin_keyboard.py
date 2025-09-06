@@ -7,8 +7,11 @@ def admin_kb():
         inline_keyboard=[
             [InlineKeyboardButton(text="🔨 Пользователи", callback_data="admin:users")],
             [InlineKeyboardButton(text="📢 Рассылка", callback_data="admin:broadcast")],
-            [InlineKeyboardButton(text="🚨 Логи ошибок", callback_data="admin:error_logs")],
-
+            [
+                InlineKeyboardButton(
+                    text="🚨 Логи ошибок", callback_data="admin:error_logs"
+                )
+            ],
         ]
     )
 

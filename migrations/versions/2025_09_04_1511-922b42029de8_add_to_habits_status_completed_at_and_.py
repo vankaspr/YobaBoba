@@ -37,9 +37,7 @@ def upgrade() -> None:
     )
     op.add_column(
         "habits",
-        sa.Column(
-            "completed_cycles", sa.Integer(), server_default="0", nullable=True
-        ),
+        sa.Column("completed_cycles", sa.Integer(), server_default="0", nullable=True),
     )
     # ### end Alembic commands ###
 

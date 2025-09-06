@@ -50,7 +50,7 @@ async def get_user_by_username(session: AsyncSession, username: str) -> Optional
 
 
 async def get_all_users(
-        session: AsyncSession,
+    session: AsyncSession,
 ) -> List[User]:
     """
     Get all users from DB
@@ -64,10 +64,10 @@ async def get_all_users(
 
 
 async def bun_user(
-        session: AsyncSession,
-        user_id: int,
-        ban_reason: str = "Причина не указана",
-        banned_by: int | None = None,
+    session: AsyncSession,
+    user_id: int,
+    ban_reason: str = "Причина не указана",
+    banned_by: int | None = None,
 ) -> None:
     """ban user by ID"""
     user = await get_user_by_id(session, user_id)
@@ -89,10 +89,10 @@ async def bun_user(
 
 
 async def unban_user(
-        session: AsyncSession,
-        user_id: int,
-        unbanned_by: int | None = None,
-        unban_reason: str = "Причина не указана",
+    session: AsyncSession,
+    user_id: int,
+    unbanned_by: int | None = None,
+    unban_reason: str = "Причина не указана",
 ) -> None:
     """unban user by ID"""
     user = await get_user_by_id(session, user_id)
@@ -153,15 +153,14 @@ async def get_all_active_user_ids(session: AsyncSession) -> list[int]:
 
 
 async def create_new_habit(
-        session: AsyncSession,
-        user_id: int,
-        name: str,
-        frequency: str,
-        target_streak: int = 21,
-        description: Optional[str] = None,
-        reminder_time: Optional[time] = None,
-        timezone_name: str = None,
-
+    session: AsyncSession,
+    user_id: int,
+    name: str,
+    frequency: str,
+    target_streak: int = 21,
+    description: Optional[str] = None,
+    reminder_time: Optional[time] = None,
+    timezone_name: str = None,
 ) -> Optional[Habits]:
     """
     Create new habit for user
@@ -198,16 +197,14 @@ async def create_new_habit(
 
 
 async def get_habit_by_id(
-        session: AsyncSession,
-        habit_id: int,
+    session: AsyncSession,
+    habit_id: int,
 ) -> Optional[Habits]:
     """
     Get habit by ID
     """
     try:
-        result = await session.execute(
-            select(Habits).where(Habits.id == habit_id)
-        )
+        result = await session.execute(select(Habits).where(Habits.id == habit_id))
         return result.scalar_one_or_none()
 
     except SQLAlchemyError as e:
@@ -216,9 +213,9 @@ async def get_habit_by_id(
 
 
 async def edit_habit(
-        session: AsyncSession,
-        habit_id: int,
-        **kwargs,
+    session: AsyncSession,
+    habit_id: int,
+    **kwargs,
 ) -> Optional[Habits]:
     """
     Edit habit
@@ -234,7 +231,7 @@ async def edit_habit(
             "description",
             "frequency",
             "target_streak",
-            "reminder_time"
+            "reminder_time",
         }
 
         for key, value in kwargs.items():
@@ -251,10 +248,7 @@ async def edit_habit(
         return None
 
 
-async def deactivate_habit(
-        session: AsyncSession,
-        habit_id: int
-) -> bool:
+async def deactivate_habit(session: AsyncSession, habit_id: int) -> bool:
     """
     Soft delete habit
     """
@@ -276,9 +270,7 @@ async def deactivate_habit(
 
 
 async def activate_habit(
-        session: AsyncSession,
-        habit_id: int,
-        reset_progress: bool = True
+    session: AsyncSession, habit_id: int, reset_progress: bool = True
 ) -> bool:
     """
     Reactivate habit with optional progress reset
@@ -294,10 +286,8 @@ async def activate_habit(
         habit.completed_at = None
 
         await session.execute(
-            delete(Checkins)
-            .where(
-                Checkins.habit_id == habit_id,
-                Checkins.date == date.today()
+            delete(Checkins).where(
+                Checkins.habit_id == habit_id, Checkins.date == date.today()
             )
         )
 
@@ -318,28 +308,15 @@ async def activate_habit(
         return False
 
 
-async def delete_habit_by_id(
-        session: AsyncSession,
-        habit_id: int
-) -> bool:
+async def delete_habit_by_id(session: AsyncSession, habit_id: int) -> bool:
     """
     Hard delete habit by ID
     """
     try:
 
-        await session.execute(
-            delete(Checkins)
-            .where(
-                Checkins.habit_id == habit_id
-            )
-        )
+        await session.execute(delete(Checkins).where(Checkins.habit_id == habit_id))
 
-        result = await session.execute(
-            delete(Habits)
-            .where(
-                Habits.id == habit_id
-            )
-        )
+        result = await session.execute(delete(Habits).where(Habits.id == habit_id))
         await session.commit()
         logger.debug(f"Удалена привычка {habit_id}")
         return result.rowcount > 0
@@ -350,28 +327,15 @@ async def delete_habit_by_id(
         return False
 
 
-async def delete_all_habits(
-        session: AsyncSession,
-        user_id: int
-) -> int:
+async def delete_all_habits(session: AsyncSession, user_id: int) -> int:
     """
     Delete ALL habits and return count
     """
 
     try:
         subq = select(Habits.id).where(Habits.user_id == user_id)
-        await session.execute(
-            delete(Checkins)
-            .where(
-                Checkins.habit_id.in_(subq)
-            )
-        )
-        result = await session.execute(
-            delete(Habits)
-            .where(
-                Habits.user_id == user_id
-            )
-        )
+        await session.execute(delete(Checkins).where(Checkins.habit_id.in_(subq)))
+        result = await session.execute(delete(Habits).where(Habits.user_id == user_id))
 
         await session.commit()
         logger.debug(f"Удалены все привычки для юзера: {user_id}")
@@ -384,9 +348,7 @@ async def delete_all_habits(
 
 
 async def get_checkin_by_date(
-        session: AsyncSession,
-        habit_id: int,
-        check_date: Optional[date] = None
+    session: AsyncSession, habit_id: int, check_date: Optional[date] = None
 ) -> Optional[Checkins]:
     """
     Gets a habit marker for a specific date
@@ -411,9 +373,7 @@ async def get_checkin_by_date(
 
 
 async def can_create_checkin(
-        session: AsyncSession,
-        habit_id: int,
-        check_date: Optional[date] = None
+    session: AsyncSession, habit_id: int, check_date: Optional[date] = None
 ) -> tuple[bool, Optional[str]]:
     """
     Checks if a habit mark can be created for the specified date
@@ -434,10 +394,10 @@ async def can_create_checkin(
 
 
 async def create_checkin_record(
-        session: AsyncSession,
-        habit_id: int,
-        status: str,
-        check_date: date,
+    session: AsyncSession,
+    habit_id: int,
+    status: str,
+    check_date: date,
 ) -> Optional[Checkins]:
     """
     Creates a mark record in the database
@@ -455,17 +415,15 @@ async def create_checkin_record(
 
     except SQLAlchemyError as e:
         await session.rollback()
-        logger.error(
-            f"Error when creating a mark record for a habit: {e}"
-        )
+        logger.error(f"Error when creating a mark record for a habit: {e}")
         return None
 
 
 async def create_checkin(
-        session: AsyncSession,
-        habit_id: int,
-        status: str = "completed",
-        check_date: Optional[date] = None
+    session: AsyncSession,
+    habit_id: int,
+    status: str = "completed",
+    check_date: Optional[date] = None,
 ) -> Optional[Checkins]:
     """
     Creates a habit fulfillment mark (main function-facade)
@@ -483,10 +441,10 @@ async def create_checkin(
 
 
 async def get_user_habits(
-        session: AsyncSession,
-        user_id: int,
-        only_active: bool = None,
-        only_inactive: bool = None,
+    session: AsyncSession,
+    user_id: int,
+    only_active: bool = None,
+    only_inactive: bool = None,
 ) -> List[Habits]:
     """
     Get all user habits
@@ -506,18 +464,16 @@ async def get_user_habits(
         return list(result.scalars().all())
 
     except SQLAlchemyError as e:
-        logger.error(
-            f"Error getting user {user_id} habits: {e}"
-        )
+        logger.error(f"Error getting user {user_id} habits: {e}")
         return []
 
 
 async def get_habit_checkins(
-        session: AsyncSession,
-        habit_id: int,
-        start_date: Optional[date] = None,
-        end_date: Optional[date] = None,
-        limit: int = 100,
+    session: AsyncSession,
+    habit_id: int,
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
+    limit: int = 100,
 ) -> List[Checkins]:
     """
     Get habit checkins for period
@@ -536,15 +492,13 @@ async def get_habit_checkins(
         return list(result.scalars().all())
 
     except SQLAlchemyError as e:
-        logger.error(
-            f"Error getting checkins for habit {habit_id}: {e}"
-        )
+        logger.error(f"Error getting checkins for habit {habit_id}: {e}")
         return []
 
 
 async def get_today_checkins(
-        session: AsyncSession,
-        user_id: int,
+    session: AsyncSession,
+    user_id: int,
 ) -> List[Checkins]:
     """
     Get today's user checkins
@@ -559,7 +513,7 @@ async def get_today_checkins(
                 and_(
                     Habits.user_id == user_id,
                     Checkins.date == today,
-                    Checkins.status == "completed"
+                    Checkins.status == "completed",
                 )
             )
         )
@@ -568,16 +522,11 @@ async def get_today_checkins(
         return list(result.scalars().all())
 
     except SQLAlchemyError as e:
-        logger.error(
-            f"Error getting today's checkins for user {user_id}: {e}"
-        )
+        logger.error(f"Error getting today's checkins for user {user_id}: {e}")
         return []
 
 
-async def reset_streak(
-        session: AsyncSession,
-        habit_id: int
-) -> bool:
+async def reset_streak(session: AsyncSession, habit_id: int) -> bool:
     """
     Reset habit streak
     """
@@ -597,14 +546,15 @@ async def reset_streak(
 
 
 async def get_users_with_active_habits(
-        session: AsyncSession,
+    session: AsyncSession,
 ) -> List[User]:
     """
     Get users who have active habits
     """
     try:
         result = await session.execute(
-            select(User).distinct()
+            select(User)
+            .distinct()
             .join(Habits, User.id == Habits.user_id)
             .where(Habits.is_active == True)
         )
@@ -615,10 +565,7 @@ async def get_users_with_active_habits(
 
 
 async def get_checkin_in_period(
-        session: AsyncSession,
-        habit_id: int,
-        start_date: date,
-        end_date: date
+    session: AsyncSession, habit_id: int, start_date: date, end_date: date
 ) -> bool:
     """
     Check if habit has any checkin in period
@@ -629,22 +576,20 @@ async def get_checkin_in_period(
             .where(
                 Checkins.habit_id == habit_id,
                 Checkins.date >= start_date,
-                Checkins.date <= end_date
+                Checkins.date <= end_date,
             )
             .limit(1)
         )
         return result.scalar_one_or_none() is not None
 
     except SQLAlchemyError as e:
-        logger.error(
-            f"Error checking checkins in period: {e}"
-        )
+        logger.error(f"Error checking checkins in period: {e}")
         return False
 
 
 async def mark_habit_as_done(
-        session: AsyncSession,
-        habit_id: int,
+    session: AsyncSession,
+    habit_id: int,
 ) -> Optional[Habits]:
     """
     Mark habit as completed (when target streak is reached)
@@ -666,17 +611,14 @@ async def mark_habit_as_done(
         return None
 
 
-async def get_habits_ready_for_done(
-        session: AsyncSession
-) -> List[Habits]:
+async def get_habits_ready_for_done(session: AsyncSession) -> List[Habits]:
     """
     Get all habits that have reached their target streak and are still active
     """
 
     try:
         result = await session.execute(
-            select(Habits)
-            .where(
+            select(Habits).where(
                 Habits.status == "active",
                 Habits.is_active == True,
                 Habits.current_streak >= Habits.target_streak,
@@ -691,21 +633,19 @@ async def get_habits_ready_for_done(
 
 
 async def get_habit_with_reminder_time(
-        session: AsyncSession,
+    session: AsyncSession,
 ) -> List[Habits]:
     """
     Optimized version with pre-calculation of UTC time
     """
     try:
-        stmt = (select(Habits)
-        .where(
+        stmt = select(Habits).where(
             and_(
                 Habits.reminder_time.isnot(None),
                 Habits.is_active == True,
                 Habits.status == "active",
             )
-        ))
-
+        )
 
         result = await session.execute(stmt)
         return result.scalars().all()

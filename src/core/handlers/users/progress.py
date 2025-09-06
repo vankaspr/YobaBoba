@@ -22,16 +22,16 @@ async def show_user_habit_stats(call: CallbackQuery):
         f"📑 Здесь хранится ваш общий прогресс!\n"
         f"Нажмите на <b>Мой прогресс</b> и узнайте его:",
         reply_markup=my_progress_keyboard(),
-        parse_mode="HTML"
+        parse_mode="HTML",
     )
 
 
 @progress_router.message(Command("progress"))
 @progress_router.callback_query(F.data == "progress:all_stats")
 async def process_user_progress_by_id(
-        update: CallbackQuery | Message,
-        session: AsyncSession,
-        state: FSMContext,
+    update: CallbackQuery | Message,
+    session: AsyncSession,
+    state: FSMContext,
 ):
     """
     Take the user ID from their update and if it's a command,
@@ -52,8 +52,4 @@ async def process_user_progress_by_id(
     else:
         message = update
 
-    await message.answer(
-        progress,
-        reply_markup=BACK_TO_HABITS_MENU,
-        parse_mode="HTML"
-    )
+    await message.answer(progress, reply_markup=BACK_TO_HABITS_MENU, parse_mode="HTML")

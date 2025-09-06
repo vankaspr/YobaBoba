@@ -4,9 +4,7 @@ from database.models import Habits
 from settings import bot
 
 
-async def send_done_congrats(
-        habit: Habits
-):
+async def send_done_congrats(habit: Habits):
     """
     Service function for sending greetings
     """
@@ -20,15 +18,25 @@ async def send_done_congrats(
 
     keyboard = InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="▶️ Продолжить", callback_data=f"done:continue:{habit.id}")],
-            [InlineKeyboardButton(text="♻️ Возобновить", callback_data=f"done:reactivate_habit:{habit.id}")],
-            [InlineKeyboardButton(text="🗑️ Завершить", callback_data=f"done:delete:{habit.id}")]
+            [
+                InlineKeyboardButton(
+                    text="▶️ Продолжить", callback_data=f"done:continue:{habit.id}"
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text="♻️ Возобновить",
+                    callback_data=f"done:reactivate_habit:{habit.id}",
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text="🗑️ Завершить", callback_data=f"done:delete:{habit.id}"
+                )
+            ],
         ]
     )
 
     await bot.send_message(
-        user_id,
-        message_text,
-        reply_markup=keyboard,
-        parse_mode="HTML"
+        user_id, message_text, reply_markup=keyboard, parse_mode="HTML"
     )

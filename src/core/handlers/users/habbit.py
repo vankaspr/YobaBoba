@@ -13,17 +13,27 @@ from datetime import time
 from aiogram.exceptions import TelegramBadRequest
 
 from core.keyboards.menu_keyboard import (
-    habits_keyboard, habit_action_keyboard,
-    edit_habit_keyboard, confirm_to_soft_delete,
-    confirm_to_hard_delete, reactivate_keyboard,
-    confirm_to_all_delete, confirm_yes_to_add_new_habit,
-    delete_zone_keyboard, my_habits_menu)
+    habits_keyboard,
+    habit_action_keyboard,
+    edit_habit_keyboard,
+    confirm_to_soft_delete,
+    confirm_to_hard_delete,
+    reactivate_keyboard,
+    confirm_to_all_delete,
+    confirm_yes_to_add_new_habit,
+    delete_zone_keyboard,
+    my_habits_menu,
+)
 
-from core.keyboards.support_keyboard import (frequency_keyboard,
-                                             yes_or_no_keyboard,
-                                             remove_notification_keyboard,
-                                             skip_or_paste_keyboard, skip_keyboard, timezone_options_keyboard,
-                                             request_location_keyboard)
+from core.keyboards.support_keyboard import (
+    frequency_keyboard,
+    yes_or_no_keyboard,
+    remove_notification_keyboard,
+    skip_or_paste_keyboard,
+    skip_keyboard,
+    timezone_options_keyboard,
+    request_location_keyboard,
+)
 from core.middlewares import logger
 
 from aiogram import Router, F
@@ -38,13 +48,21 @@ from core.services.const import BACK_TO_HABITS_MENU
 from core.services.get_timezone import get_timezone_by_coordinates
 from core.services.habit_services import process_checkin, HabitFieldValidator
 
-from core.utilities.habit_utils import get_habit_with_validation, generate_habit_text, validate_field
+from core.utilities.habit_utils import (
+    get_habit_with_validation,
+    generate_habit_text,
+    validate_field,
+)
 
 from database.crud import (
     create_new_habit,
-    get_user_habits, get_habit_by_id,
-    edit_habit, deactivate_habit,
-    delete_habit_by_id, activate_habit, delete_all_habits
+    get_user_habits,
+    get_habit_by_id,
+    edit_habit,
+    deactivate_habit,
+    delete_habit_by_id,
+    activate_habit,
+    delete_all_habits,
 )
 
 habit_router = Router()
@@ -69,7 +87,7 @@ async def show_user_habits(call: CallbackQuery):
         f"Начальную инструкцию провёл ваш почтенный слуга,\n"
         f"<b>Йоба-Боба Бот 🤖</b>",
         reply_markup=my_habits_menu(),
-        parse_mode="HTML"
+        parse_mode="HTML",
     )
 
 
@@ -83,7 +101,7 @@ async def show_habit_settings(call: CallbackQuery):
         f"Обратите внимание, что привычки удаляться <b>навсегда</b> и их <b>нельзя</b> будет восстановить, как и ваш прогресс.\n\n"
         f"Если вы всё же уверенны в своих действиях, нажмите соответствующую кнопку:\n",
         reply_markup=delete_zone_keyboard(),
-        parse_mode="HTML"
+        parse_mode="HTML",
     )
 
 
@@ -93,7 +111,7 @@ async def add_new_habit(call: CallbackQuery):
     await call.message.answer(
         f"Ура! Давайте добавим новую привычку! ⭐\n",
         reply_markup=confirm_yes_to_add_new_habit(),
-        parse_mode="HTML"
+        parse_mode="HTML",
     )
 
 
@@ -121,8 +139,8 @@ class HabitStates(StatesGroup):
 @habit_router.message(Command("add_habit"))
 @habit_router.callback_query(F.data == "yes_to_add")
 async def request_to_add_new_habit(
-        update: Message | CallbackQuery,
-        state: FSMContext,
+    update: Message | CallbackQuery,
+    state: FSMContext,
 ):
     """
     Request to add new habit
@@ -146,8 +164,8 @@ async def request_to_add_new_habit(
 
 @habit_router.message(HabitStates.waiting_for_name)
 async def process_habit_name(
-        message: Message,
-        state: FSMContext
+    message: Message,
+    state: FSMContext,
 ):
     """
     Handling the name of the habit
@@ -162,15 +180,14 @@ async def process_habit_name(
     await message.answer(
         "📋 Теперь введите описание привычки (необязательно):\n"
         "Можно пропустить, отправив 'Пропустить'",
-        reply_markup=skip_keyboard()
-
+        reply_markup=skip_keyboard(),
     )
 
 
 @habit_router.message(HabitStates.waiting_for_description)
 async def process_habit_description(
-        message: Message,
-        state: FSMContext
+    message: Message,
+    state: FSMContext,
 ):
     """
     Processing of the habit description
@@ -191,14 +208,14 @@ async def process_habit_description(
         "• weekly - раз в неделю\n"
         "• monthly - раз в месяц\n\n"
         "Введите одно из значений:",
-        reply_markup=frequency_keyboard()
+        reply_markup=frequency_keyboard(),
     )
 
 
 @habit_router.message(HabitStates.waiting_for_frequency)
 async def process_habit_frequency(
-        message: Message,
-        state: FSMContext,
+    message: Message,
+    state: FSMContext,
 ):
     """
     Processing the frequency of execution
@@ -217,14 +234,14 @@ async def process_habit_frequency(
     await message.answer(
         "🎯 Введите целевой стрик (количество дней подряд):\n"
         "Рекомендуется 21-30 дней для формирования привычки",
-        reply_markup=ReplyKeyboardRemove()
+        reply_markup=ReplyKeyboardRemove(),
     )
 
 
 @habit_router.message(HabitStates.waiting_for_target_streak)
 async def process_target_streak(
-        message: Message,
-        state: FSMContext,
+    message: Message,
+    state: FSMContext,
 ):
     """
     Processing of the target streak
@@ -243,14 +260,14 @@ async def process_target_streak(
     await message.answer(
         f"⏰ Хотите установить напоминания?\n\n"
         f"Используйте клавиатуру для дальнейших действий:",
-        reply_markup=skip_or_paste_keyboard()
+        reply_markup=skip_or_paste_keyboard(),
     )
 
 
 @habit_router.message(HabitStates.waiting_for_reminder_time)
 async def process_habit_reminder_time(
-        message: Message,
-        state: FSMContext,
+    message: Message,
+    state: FSMContext,
 ):
     """
     Reminder time processing
@@ -267,14 +284,14 @@ async def process_habit_reminder_time(
         await message.answer(
             f"Чтобы напоминание приходили в ваше локальное время, нам нужно "
             f"уточнить ваш часовой пояс:",
-            reply_markup=timezone_options_keyboard()
+            reply_markup=timezone_options_keyboard(),
         )
 
 
 @habit_router.message(HabitStates.waiting_for_timezone_method)
 async def process_user_timezone(
-        message: Message,
-        state: FSMContext,
+    message: Message,
+    state: FSMContext,
 ):
     """
     Processing the selection of the time zone determination method
@@ -285,9 +302,9 @@ async def process_user_timezone(
         await state.set_state(HabitStates.waiting_for_location)
         await message.answer(
             "📍 Отлично! Просто отправьте свою геолокацию через Telegram\n\n"
-            "Нажмите на скрепку 📎 рядом с полем ввода и выберите \"Location\"\n"
+            'Нажмите на скрепку 📎 рядом с полем ввода и выберите "Location"\n'
             "Или используйте меню → Отправить → Геолокация\n\n",
-            reply_markup=request_location_keyboard()
+            reply_markup=request_location_keyboard(),
         )
 
     elif user_input == "⌨️ ввести вручную":
@@ -303,8 +320,8 @@ async def process_user_timezone(
 
 @habit_router.message(HabitStates.waiting_for_location, F.location)
 async def process_to_timezone(
-        message: Message,
-        state: FSMContext
+    message: Message,
+    state: FSMContext,
 ):
     """
     Processing of the received geolocation
@@ -322,7 +339,7 @@ async def process_to_timezone(
                 f"📍 Отлично! Определен ваш часовой пояс: <b>{timezone_name}</b>\n\n"
                 "Это верно? Если да, отправьте 'Да'. Если нет, введите пояс вручную.",
                 parse_mode="HTML",
-                reply_markup=yes_or_no_keyboard()
+                reply_markup=yes_or_no_keyboard(),
             )
             await state.set_state(HabitStates.waiting_for_timezone_input)
         else:
@@ -339,8 +356,8 @@ async def process_to_timezone(
 
 @habit_router.message(HabitStates.waiting_for_timezone_input)
 async def process_to_set_time_reminder(
-        message: Message,
-        state: FSMContext
+    message: Message,
+    state: FSMContext,
 ):
     """
     Time zone input/confirmation processing
@@ -366,6 +383,7 @@ async def process_to_set_time_reminder(
     else:
         try:
             from zoneinfo import ZoneInfo
+
             ZoneInfo(user_input)
 
             await state.update_data(timezone=user_input)
@@ -387,8 +405,8 @@ async def process_to_set_time_reminder(
 
 @habit_router.message(HabitStates.waiting_for_reminder_time_input)
 async def process_reminder_time_input(
-        message: Message,
-        state: FSMContext,
+    message: Message,
+    state: FSMContext,
 ):
     """
     Processing of reminder time entry
@@ -408,8 +426,8 @@ async def process_reminder_time_input(
 
 
 async def show_habit_confirmation(
-        message: Message,
-        state: FSMContext
+    message: Message,
+    state: FSMContext,
 ):
     """
     Show confirmation with habit data
@@ -433,9 +451,9 @@ async def show_habit_confirmation(
 
 @habit_router.message(HabitStates.waiting_for_confirmation)
 async def process_confirmation(
-        message: Message,
-        state: FSMContext,
-        session: AsyncSession,
+    message: Message,
+    state: FSMContext,
+    session: AsyncSession,
 ):
     """
     Processing the confirmation of habit creation
@@ -465,17 +483,16 @@ async def process_confirmation(
                 f"🔄 Выполнять: {habit.frequency}\n"
                 f"🎯 Цель: {habit.target_streak} д. подряд\n\n"
                 "Теперь можно отмечать выполнение каждый день! 💪",
-                reply_markup=BACK_TO_HABITS_MENU
+                reply_markup=BACK_TO_HABITS_MENU,
             )
 
         else:
             logger.error("Ошибка при создании привычки")
             await message.answer(
                 "❌ Ошибка при создании привычки. Попробуйте позже.",
-                reply_markup=BACK_TO_HABITS_MENU
+                reply_markup=BACK_TO_HABITS_MENU,
             )
             await state.clear()
-
 
     elif response in ["нет", "no", "❌ нет", "отменить"]:
         logger.info("Создание привычки отменено")
@@ -491,9 +508,9 @@ async def process_confirmation(
 @habit_router.message(Command("my_habits"))
 @habit_router.callback_query(F.data == "all_my_habits")
 async def show_all_active_habit(
-        update: Message | CallbackQuery,
-        session: AsyncSession,
-        state: FSMContext,
+    update: Message | CallbackQuery,
+    session: AsyncSession,
+    state: FSMContext,
 ):
     """
     Show all active habits
@@ -510,21 +527,22 @@ async def show_all_active_habit(
 
     habits = await get_user_habits(session=session, user_id=user_id, only_active=True)
     if not habits:
-        await message.answer("Активных привычек пока нет 😵\n"
-                             "Чтобы создать их выполните /add_habit",
-                             reply_markup=BACK_TO_HABITS_MENU)
+        await message.answer(
+            "Активных привычек пока нет 😵\n" "Чтобы создать их выполните /add_habit",
+            reply_markup=BACK_TO_HABITS_MENU,
+        )
         return
 
     await message.answer(
         "📬 Вот перечень ваших текущих активных привычек:\n",
-        reply_markup=habits_keyboard(habits)
+        reply_markup=habits_keyboard(habits),
     )
 
 
 @habit_router.callback_query(F.data.startswith("habit:"))
 async def show_habit_info(
-        call: CallbackQuery,
-        session: AsyncSession,
+    call: CallbackQuery,
+    session: AsyncSession,
 ):
     """
     Show habit info by habit ID
@@ -534,23 +552,19 @@ async def show_habit_info(
 
     if not habit:
         await call.message.answer(
-            "Привычка не найдена",
-            reply_markup=BACK_TO_HABITS_MENU
+            "Привычка не найдена", reply_markup=BACK_TO_HABITS_MENU
         )
         return
 
     text = generate_habit_text(habit)
 
-    await call.message.answer(
-        text,
-        reply_markup=habit_action_keyboard(habit_id)
-    )
+    await call.message.answer(text, reply_markup=habit_action_keyboard(habit_id))
 
 
 @habit_router.callback_query(F.data.startswith("checkin:"))
 async def handle_checkin(
-        call: CallbackQuery,
-        session: AsyncSession,
+    call: CallbackQuery,
+    session: AsyncSession,
 ):
     """
     Check habit by habit ID
@@ -558,7 +572,9 @@ async def handle_checkin(
     _, action, habit_id = call.data.split(":")
     habit_id = int(habit_id)
 
-    habit, status = await process_checkin(session=session, habit_id=habit_id, action=action)
+    habit, status = await process_checkin(
+        session=session, habit_id=habit_id, action=action
+    )
 
     if not habit:
         logger.debug("Ошибка отметки")
@@ -566,11 +582,13 @@ async def handle_checkin(
             "Возможно вы пытались отметить привычку второй раз, а так нельзя. "
             "Если вы уверенны в другой причине, напишите в поддержку 🫴 <b>/support</b>.",
             reply_markup=BACK_TO_HABITS_MENU,
-            parse_mode="HTML"
+            parse_mode="HTML",
         )
         return
 
-    status_message = "✅ Отметка сохранена!" if status == "completed" else "⏭ Пропуск сохранён"
+    status_message = (
+        "✅ Отметка сохранена!" if status == "completed" else "⏭ Пропуск сохранён"
+    )
     popup_message = "✅ Записано!" if status == "completed" else "⏭ Пропуск!"
     new_text = f"{generate_habit_text(habit, full=False)}\n\n<i>{status_message}</i>"
 
@@ -578,7 +596,7 @@ async def handle_checkin(
         await call.message.edit_text(
             new_text,
             reply_markup=habit_action_keyboard(habit_id=habit.id),
-            parse_mode="HTML"
+            parse_mode="HTML",
         )
     except TelegramBadRequest as e:
         logger.error("Телеграм не может обработать эти сообщения")
@@ -587,17 +605,14 @@ async def handle_checkin(
         else:
             raise
 
-    await call.answer(
-        popup_message,
-        reply_markup=BACK_TO_HABITS_MENU
-    )
+    await call.answer(popup_message, reply_markup=BACK_TO_HABITS_MENU)
 
 
 # -----------------------------EDITING HABIT--------------------------------------
 @habit_router.callback_query(F.data.startswith("edit:"))
 async def edit_habit_handler(
-        call: CallbackQuery,
-        session: AsyncSession,
+    call: CallbackQuery,
+    session: AsyncSession,
 ):
     """
     Handler to call the edit menu of a specific habit.
@@ -608,13 +623,15 @@ async def edit_habit_handler(
 
     if not habit:
         logger.warning("Habit not found")
-        await call.answer("Такой привычки не существует или она где-то потерялась", show_alert=True)
+        await call.answer(
+            "Такой привычки не существует или она где-то потерялась", show_alert=True
+        )
         return
 
     await call.message.edit_text(
         f"Что вы хотите изменить у привычки <b>{habit.name}</b>?",
         reply_markup=edit_habit_keyboard(habit_id),
-        parse_mode="HTML"
+        parse_mode="HTML",
     )
 
     await call.answer()
@@ -622,8 +639,8 @@ async def edit_habit_handler(
 
 @habit_router.callback_query(F.data.startswith("edit_field:"))
 async def edit_field_handler(
-        call: CallbackQuery,
-        state: FSMContext,
+    call: CallbackQuery,
+    state: FSMContext,
 ):
     """
     Handler for selecting a specific field for editing.
@@ -639,7 +656,7 @@ async def edit_field_handler(
         await call.message.answer(
             f"Выберите новую частоту для привычки:\n",
             parse_mode="HTML",
-            reply_markup=frequency_keyboard()
+            reply_markup=frequency_keyboard(),
         )
 
     elif field == "reminder_time":
@@ -648,7 +665,7 @@ async def edit_field_handler(
             f" отправьте сообщение в формате HH:MM (08:30)\n\n"
             f"Если вы хотите убрать напоминание совсем, то нажмите на соответствующую кнопку ⤵︎ ",
             parse_mode="HTML",
-            reply_markup=remove_notification_keyboard()
+            reply_markup=remove_notification_keyboard(),
         )
 
     else:
@@ -657,7 +674,7 @@ async def edit_field_handler(
         await call.message.answer(
             f"Введите новое значение для поля <b>{user_label}</b>:\n\n{instruction}",
             parse_mode="HTML",
-            reply_markup=ReplyKeyboardRemove()
+            reply_markup=ReplyKeyboardRemove(),
         )
 
     await call.answer()
@@ -665,9 +682,9 @@ async def edit_field_handler(
 
 @habit_router.message(HabitStates.waiting_new_value)
 async def process_new_value(
-        message: Message,
-        state: FSMContext,
-        session: AsyncSession,
+    message: Message,
+    state: FSMContext,
+    session: AsyncSession,
 ):
     """
     Handler of accepting a new value from the user.
@@ -695,31 +712,32 @@ async def process_new_value(
         await message.answer(
             f"⚠️ {error_message}\n\n{instruction}",
             parse_mode="HTML",
-            reply_markup=reply_markup
+            reply_markup=reply_markup,
         )
         return
 
     try:
-        habit = await edit_habit(session=session, habit_id=habit_id, **{field: new_value})
+        habit = await edit_habit(
+            session=session, habit_id=habit_id, **{field: new_value}
+        )
 
         if habit:
             user_label = HabitFieldValidator.FIELD_LABELS.get(field, field)
             await message.answer(
                 f"✅ Поле <b>{user_label}</b> обновлено!",
                 parse_mode="HTML",
-                reply_markup=BACK_TO_HABITS_MENU
+                reply_markup=BACK_TO_HABITS_MENU,
             )
         else:
             await message.answer(
                 "⚠️ Не удалось обновить привычку. Попробуйте ещё раз.",
-                reply_markup=BACK_TO_HABITS_MENU
+                reply_markup=BACK_TO_HABITS_MENU,
             )
 
     except Exception as e:
         logger.error(f"Не удалось обновить поле {field} для привычки: {e}")
         await message.answer(
-            "⚠️ Ошибка при редактировании привычки.",
-            reply_markup=BACK_TO_HABITS_MENU
+            "⚠️ Ошибка при редактировании привычки.", reply_markup=BACK_TO_HABITS_MENU
         )
         return
 
@@ -730,10 +748,9 @@ async def process_new_value(
 # ---------------------------- SOFT DELETE ----------------------------------------
 @habit_router.callback_query(F.data.startswith("soft_delete:"))
 async def deactivate_habit_handle(
-        call: CallbackQuery,
-        session: AsyncSession,
-        state: FSMContext,
-
+    call: CallbackQuery,
+    session: AsyncSession,
+    state: FSMContext,
 ):
     """
     Takes the ID of the habit and stores it in
@@ -745,7 +762,9 @@ async def deactivate_habit_handle(
 
     if not habit:
         logger.warning("Habit not found")
-        await call.answer("Такой привычки не существует или она где-то потерялась", show_alert=True)
+        await call.answer(
+            "Такой привычки не существует или она где-то потерялась", show_alert=True
+        )
         return
 
     await state.set_state(HabitStates.waiting_for_confirm_to_soft_delete)
@@ -755,16 +774,17 @@ async def deactivate_habit_handle(
         f"Деактивировать привычку <b>{habit.name}</b>?\n"
         f"Её всегда можно будет восстановить в разделе <b>архивных привычек</b>.",
         parse_mode="HTML",
-        reply_markup=confirm_to_soft_delete()
-
+        reply_markup=confirm_to_soft_delete(),
     )
 
 
-@habit_router.callback_query(F.data.startswith("soft:"), HabitStates.waiting_for_confirm_to_soft_delete)
+@habit_router.callback_query(
+    F.data.startswith("soft:"), HabitStates.waiting_for_confirm_to_soft_delete
+)
 async def process_soft_delete(
-        call: CallbackQuery,
-        session: AsyncSession,
-        state: FSMContext,
+    call: CallbackQuery,
+    session: AsyncSession,
+    state: FSMContext,
 ):
     """
     Deactivates habit by ID using it from state
@@ -775,16 +795,14 @@ async def process_soft_delete(
     try:
         await deactivate_habit(session=session, habit_id=habit_id)
 
-        await (call.message.edit_text(
-            "✅ Деактивация прошла успешно.",
-            reply_markup=BACK_TO_HABITS_MENU
-        ))
+        await call.message.edit_text(
+            "✅ Деактивация прошла успешно.", reply_markup=BACK_TO_HABITS_MENU
+        )
 
     except Exception as e:
         logger.error(f"Деактивация не удалась: {e}")
         await call.message.edit_text(
-            "⚠️ Что-то пошло не так. Попробуйте позже!",
-            reply_markup=BACK_TO_HABITS_MENU
+            "⚠️ Что-то пошло не так. Попробуйте позже!", reply_markup=BACK_TO_HABITS_MENU
         )
         return
 
@@ -796,8 +814,8 @@ async def process_soft_delete(
 @habit_router.message(Command("my_archive_habits"))
 @habit_router.callback_query(F.data == "archived_habits")
 async def show_archive_habits(
-        update: Message | CallbackQuery,
-        session: AsyncSession,
+    update: Message | CallbackQuery,
+    session: AsyncSession,
 ):
     """
     Show all NOT active habits
@@ -813,22 +831,19 @@ async def show_archive_habits(
 
     habits = await get_user_habits(session, user_id, only_inactive=True)
     if not habits:
-        await message.answer(
-            "В архиве пусто 📦 \n",
-            reply_markup=BACK_TO_HABITS_MENU
-        )
+        await message.answer("В архиве пусто 📦 \n", reply_markup=BACK_TO_HABITS_MENU)
         return
 
     await message.answer(
         "Ваши архивные привычки:",
-        reply_markup=habits_keyboard(habits, archived=True, show_archived_button=False)
+        reply_markup=habits_keyboard(habits, archived=True, show_archived_button=False),
     )
 
 
 @habit_router.callback_query(F.data.startswith("archived:"))
 async def show_inactive_habit_info(
-        call: CallbackQuery,
-        session: AsyncSession,
+    call: CallbackQuery,
+    session: AsyncSession,
 ):
     """
     Show inactive habit info by habit ID
@@ -839,23 +854,19 @@ async def show_inactive_habit_info(
 
     if not habit:
         await call.message.answer(
-            "Привычка не найдена",
-            reply_markup=BACK_TO_HABITS_MENU
+            "Привычка не найдена", reply_markup=BACK_TO_HABITS_MENU
         )
         return
 
     text = generate_habit_text(habit)
 
-    await call.message.answer(
-        text,
-        reply_markup=reactivate_keyboard(habit_id)
-    )
+    await call.message.answer(text, reply_markup=reactivate_keyboard(habit_id))
 
 
 @habit_router.callback_query(F.data.startswith("reactivate_habit"))
 async def process_to_reactivate(
-        call: CallbackQuery,
-        session: AsyncSession
+    call: CallbackQuery,
+    session: AsyncSession,
 ):
     """
     Reactivate habit by ID
@@ -870,7 +881,7 @@ async def process_to_reactivate(
         await call.message.answer(
             f"Очередная неприятность, наберитесь терпения.",
             reply_markup=BACK_TO_HABITS_MENU,
-            parse_mode="HTML"
+            parse_mode="HTML",
         )
         return
 
@@ -878,7 +889,7 @@ async def process_to_reactivate(
         await call.message.answer(
             f"✅ Привычка успешно восстановлена!",
             reply_markup=BACK_TO_HABITS_MENU,
-            parse_mode="HTML"
+            parse_mode="HTML",
         )
 
     except TelegramBadRequest as e:
@@ -894,9 +905,9 @@ async def process_to_reactivate(
 # ---------------------------- HARD DELETE ----------------------------------------
 @habit_router.callback_query(F.data.startswith("hard_delete:"))
 async def delete_habit_handle(
-        call: CallbackQuery,
-        session: AsyncSession,
-        state: FSMContext,
+    call: CallbackQuery,
+    session: AsyncSession,
+    state: FSMContext,
 ):
     """
     Takes the habit ID and saves it to a state to confirm deletion
@@ -906,7 +917,9 @@ async def delete_habit_handle(
 
     if not habit:
         logger.warning("Habit not found")
-        await call.answer("Такой привычки не существует или она где-то потерялась", show_alert=True)
+        await call.answer(
+            "Такой привычки не существует или она где-то потерялась", show_alert=True
+        )
         return
 
     await state.set_state(HabitStates.waiting_for_confirm_to_hard_delete)
@@ -916,16 +929,17 @@ async def delete_habit_handle(
         f"Вы уверены, что хотите навсегда удалить <b>{habit.name}</b>?\n"
         f"Эту привычку нельзя будет восстановить.",
         parse_mode="HTML",
-        reply_markup=confirm_to_hard_delete()
-
+        reply_markup=confirm_to_hard_delete(),
     )
 
 
-@habit_router.callback_query(F.data.startswith("hard:"), HabitStates.waiting_for_confirm_to_hard_delete)
+@habit_router.callback_query(
+    F.data.startswith("hard:"), HabitStates.waiting_for_confirm_to_hard_delete
+)
 async def process_hard_delete(
-        call: CallbackQuery,
-        state: FSMContext,
-        session: AsyncSession,
+    call: CallbackQuery,
+    state: FSMContext,
+    session: AsyncSession,
 ):
     """
     Removes the habit irrevocably
@@ -937,15 +951,13 @@ async def process_hard_delete(
         await delete_habit_by_id(session=session, habit_id=habit_id)
 
         await call.message.edit_text(
-            "✅ Удаление прошло успешно.",
-            reply_markup=BACK_TO_HABITS_MENU
+            "✅ Удаление прошло успешно.", reply_markup=BACK_TO_HABITS_MENU
         )
 
     except Exception as e:
         logger.error(f"Удаление не удалась: {e}")
         await call.message.edit_text(
-            "⚠️ Что-то пошло не так. Попробуйте позже!",
-            reply_markup=BACK_TO_HABITS_MENU
+            "⚠️ Что-то пошло не так. Попробуйте позже!", reply_markup=BACK_TO_HABITS_MENU
         )
         return
 
@@ -956,9 +968,9 @@ async def process_hard_delete(
 # -------------------------------- DELETE ALL HABITS--------------------------------
 @habit_router.callback_query(F.data == "delete_all")
 async def delete_all_habits_handler(
-        call: CallbackQuery,
-        session: AsyncSession,
-        state: FSMContext,
+    call: CallbackQuery,
+    session: AsyncSession,
+    state: FSMContext,
 ):
     """
     Take the user ID and save it
@@ -968,15 +980,11 @@ async def delete_all_habits_handler(
     user_id = call.from_user.id
 
     active_habit = await get_user_habits(
-        session=session,
-        user_id=user_id,
-        only_active=True
+        session=session, user_id=user_id, only_active=True
     )
 
     archive_habit = await get_user_habits(
-        session=session,
-        user_id=user_id,
-        only_inactive=True
+        session=session, user_id=user_id, only_inactive=True
     )
 
     await state.set_state(HabitStates.waiting_for_confirm_to_all_delete)
@@ -989,17 +997,15 @@ async def delete_all_habits_handler(
     )
 
     await call.message.answer(
-        text,
-        reply_markup=confirm_to_all_delete(),
-        parse_mode="HTML"
+        text, reply_markup=confirm_to_all_delete(), parse_mode="HTML"
     )
 
 
 @habit_router.callback_query(F.data.startswith("all:"))
 async def process_delete_all_habits(
-        call: CallbackQuery,
-        session: AsyncSession,
-        state: FSMContext
+    call: CallbackQuery,
+    session: AsyncSession,
+    state: FSMContext,
 ):
     """
     Delete all user habits from the database
@@ -1011,21 +1017,18 @@ async def process_delete_all_habits(
     try:
         result = await delete_all_habits(session=session, user_id=user_id)
 
-        await call.answer(
-            "Всё удалено!"
-        )
+        await call.answer("Всё удалено!")
 
         await call.message.answer(
             f"Удалено <b>{result}</b> привычек!",
             reply_markup=BACK_TO_HABITS_MENU,
-            parse_mode="HTML"
+            parse_mode="HTML",
         )
 
     except Exception as e:
         logger.error(f"Удаление не получилось: {e}")
         await call.message.answer(
-            "Произошла ошибка. Попробуйте позже!",
-            reply_markup=BACK_TO_HABITS_MENU
+            "Произошла ошибка. Попробуйте позже!", reply_markup=BACK_TO_HABITS_MENU
         )
         return
 

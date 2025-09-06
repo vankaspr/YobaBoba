@@ -25,7 +25,7 @@ class SupportForm(StatesGroup):
 @support_router.message(F.text.lower() == "/support")
 @support_router.callback_query(F.data == "menu:support")
 async def cmd_process_support_request(
-        event: Union[Message, CallbackQuery], state: FSMContext
+    event: Union[Message, CallbackQuery], state: FSMContext
 ):
     """Handle /support command"""
 
@@ -48,8 +48,8 @@ async def cmd_process_support_request(
 
 @support_router.message(F.text, SupportForm.waiting_for_issue)
 async def process_support(
-        message: Message,
-        state: FSMContext,
+    message: Message,
+    state: FSMContext,
 ):
     try:
         await process_support_message(message)

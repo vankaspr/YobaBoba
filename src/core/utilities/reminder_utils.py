@@ -18,11 +18,7 @@ async def send_reminder(habit: Habits):
             f"Не упустите ваш прогресс!🏅"
         )
 
-        await bot.send_message(
-            user_id,
-            text=message_text,
-            parse_mode="HTML"
-        )
+        await bot.send_message(user_id, text=message_text, parse_mode="HTML")
         logger.info(f"Reminder sent to chat: {user_id} for habit: {habit_name}")
 
     except Exception as e:
