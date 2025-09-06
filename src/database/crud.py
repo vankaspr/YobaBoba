@@ -160,6 +160,8 @@ async def create_new_habit(
         target_streak: int = 21,
         description: Optional[str] = None,
         reminder_time: Optional[time] = None,
+        timezone_name: str = None,
+
 ) -> Optional[Habits]:
     """
     Create new habit for user
@@ -180,6 +182,7 @@ async def create_new_habit(
             longest_streak=0,
             creation_date=datetime.now(timezone.utc),
             reminder_time=reminder_time,
+            timezone=timezone_name,
             is_active=True,
         )
 
