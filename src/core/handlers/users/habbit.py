@@ -696,15 +696,6 @@ async def process_new_value(
     field = data["field"]
     new_value = message.text
 
-    if field == "frequency":
-        new_value = HabitFieldValidator.normalize_frequency(new_value)
-
-    elif field == "reminder_time":
-        new_value = HabitFieldValidator.parse_reminder_time(new_value)
-
-    elif field == "target_streak" and isinstance(new_value, str):
-        new_value = int(new_value)
-
     is_valid, instruction, error_message = validate_field(field, new_value)
     if not is_valid:
         reply_markup = frequency_keyboard() if field == "frequency" else None
@@ -715,6 +706,15 @@ async def process_new_value(
             reply_markup=reply_markup,
         )
         return
+
+    if field == "frequency":
+        new_value = HabitFieldValidator.normalize_frequency(new_value)
+
+    elif field == "reminder_time":
+        new_value = HabitFieldValidator.parse_reminder_time(new_value)
+
+    elif field == "target_streak":
+        new_value = int(new_value)
 
     try:
         habit = await edit_habit(

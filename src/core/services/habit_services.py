@@ -79,7 +79,7 @@ class HabitFieldValidator:
         "🌙 ежемесячно": "monthly",
     }
 
-    REMINDING_MAPPING = {"Убрать напоминание 📭": None}
+    REMINDING_MAPPING = {"убрать напоминание 📭": None}
 
     @classmethod
     def get_instruction(cls, field: str) -> str:
